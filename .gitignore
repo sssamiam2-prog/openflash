@@ -8,6 +8,7 @@ build/
 .venv/
 venv/
 .env
+tools/
 *.db
 *.sqlite
 *.sqlite3
