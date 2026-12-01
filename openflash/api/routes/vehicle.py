@@ -1,3 +1,5 @@
+from typing import Literal
+
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
@@ -14,6 +16,16 @@ class BindBody(BaseModel):
 
 class LearnSaveBody(BaseModel):
     save: bool = True
+
+
+class AssignFrameBody(BaseModel):
+    channel: str
+    state: Literal["on", "off"] = "on"
+    can_id: str
+    data_hex: str
+    extended: bool = False
+    replace: bool = True
+    comment: str = ""
 
 
 @router.get("/vehicle")
@@ -70,3 +82,25 @@ def get_map():
 @router.post("/vehicle/lighting-map")
 def save_map(lighting_map: LightingCanMap):
     return get_state().vehicle.save_map(lighting_map).model_dump(mode="json")
+
+
+@router.post("/vehicle/lighting-map/assign")
+def assign_map_frame(body: AssignFrameBody):
+    try:
+        updated = get_state().vehicle.assign_channel_frame(
+            channel=body.channel,
+            state=body.state,
+            can_id=body.can_id,
+            data_hex=body.data_hex,
+            extended=body.extended,
+            replace=body.replace,
+            comment=body.comment,
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {
+        "map": updated.model_dump(mode="json"),
+        "status": get_state().vehicle.status(),
+    }

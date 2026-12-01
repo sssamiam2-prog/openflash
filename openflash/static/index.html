@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0f1c2e" />
   <link rel="manifest" href="/static/manifest.webmanifest" />
   <title>OpenFlash</title>
-  <link rel="stylesheet" href="/static/css/app.css?v=14" />
+  <link rel="stylesheet" href="/static/css/app.css?v=15" />
 </head>
 <body data-preview="windows">
   <div class="preview-toolbar" role="toolbar" aria-label="Device preview">
@@ -64,7 +64,15 @@
                 <option value="mock">Mock / simulation adapter</option>
               </select>
             </div>
-            <p class="hint">vLinker FD switches Ford HS/MS-CAN in software (no physical switch). Pair BT 3.0 in Windows first — it shows up as a COM port. Phone UI: <a href="/m">/m</a>.</p>
+            <p class="hint">vLinker FD switches Ford HS/MS-CAN in software (no physical switch). Pair BT 3.0 in Windows first — it shows up as a COM port.</p>
+            <div class="banner" id="phoneAccessBanner" style="margin-top:0.75rem">
+              <strong>Phone on same Wi‑Fi</strong>
+              <div id="phoneUrlList" class="hint" style="margin:0.35rem 0 0">Loading LAN address…</div>
+            </div>
+            <div class="banner" id="readyBanner" style="margin-top:0.55rem">
+              <strong>Setup checklist</strong>
+              <div id="readySteps" class="hint" style="margin:0.35rem 0 0">Loading…</div>
+            </div>
             <div class="row" style="margin-top:0.75rem">
               <button class="btn" id="btnRefreshPorts" type="button">Refresh ports</button>
               <button class="btn accent" id="btnConnect" type="button">Connect</button>
@@ -240,7 +248,25 @@
             </div>
             <p class="hint" id="gestureHint">Connect + Start monitor, then Learn and press the wheel button.</p>
             <h3 style="margin:1.1rem 0 0.5rem;font-size:0.95rem;">Lighting CAN map</h3>
-            <p class="hint" id="mapHint">Configured channels: 0 — edit config/f150_2019_lighting_map.json</p>
+            <p class="hint" id="mapHint">Configured channels: 0 — capture from Monitor, then assign below</p>
+            <p class="hint" id="selectedFrameHint">Selected frame: none — click a row in CAN monitor first</p>
+            <div class="row">
+              <div class="field">
+                <label for="mapChannel">Channel</label>
+                <select id="mapChannel"></select>
+              </div>
+              <div class="field">
+                <label for="mapState">State</label>
+                <select id="mapState">
+                  <option value="on">ON</option>
+                  <option value="off">OFF</option>
+                </select>
+              </div>
+            </div>
+            <div class="row">
+              <button class="btn accent" id="btnAssignFrame" type="button">Assign selected frame</button>
+              <button class="btn secondary" id="btnClearChannelMap" type="button">Clear channel</button>
+            </div>
           </div>
         </section>
 
@@ -320,8 +346,8 @@
   </div>
   </div>
 
-  <script src="/static/js/truck-views.js?v=14"></script>
-  <script src="/static/js/horn-audio.js?v=14"></script>
-  <script src="/static/js/app.js?v=14"></script>
+  <script src="/static/js/truck-views.js?v=15"></script>
+  <script src="/static/js/horn-audio.js?v=15"></script>
+  <script src="/static/js/app.js?v=15"></script>
 </body>
 </html>

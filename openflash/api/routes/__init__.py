@@ -4,6 +4,7 @@ from . import (
     connection,
     diagnostics,
     horn,
+    host,
     lighting,
     monitor,
     ports,
@@ -26,3 +27,4 @@ api_router.include_router(vehicle.router, tags=["vehicle"])
 api_router.include_router(vehicles.router, tags=["vehicles"])
 api_router.include_router(profiles.router, tags=["profiles"])
 api_router.include_router(diagnostics.router, tags=["diagnostics"])
+api_router.include_router(host.router, tags=["host"])

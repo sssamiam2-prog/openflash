@@ -15,6 +15,7 @@
     calChannel: "headlight_l",
     calDirty: false,
     showMarkers: true,
+    selectedFrame: null,
   };
 
   let CHANNELS = [
@@ -151,6 +152,7 @@
     }
     buildChannelPads();
     fillCalChannelSelect();
+    fillMapChannelSelect();
     setTruckView(stateTruckView.view || "front");
   }
 
@@ -385,14 +387,53 @@
       opt.textContent = "No serial ports — use mock adapter";
       sel.appendChild(opt);
     } else {
-      for (const p of data.ports) {
+      const ports = [...data.ports].sort((a, b) => Number(!!b.likely_elm327) - Number(!!a.likely_elm327));
+      for (const p of ports) {
         const opt = document.createElement("option");
         opt.value = p.device;
         opt.textContent = `${p.device} — ${p.description}${p.likely_elm327 ? " ★" : ""}`;
         sel.appendChild(opt);
       }
+      const prefer = (data.vlinker_candidates && data.vlinker_candidates[0])
+        || (data.elm_candidates && data.elm_candidates[0]);
+      if (prefer && prefer.device) sel.value = prefer.device;
     }
+    refreshHost().catch(() => {});
     return data;
+  }
+
+  async function refreshHost() {
+    const host = await api("/host");
+    const urlBox = $("#phoneUrlList");
+    if (urlBox) {
+      const urls = host.phone_urls || [];
+      urlBox.innerHTML = urls.length
+        ? urls.map((u) => `<div><a href="${u}" target="_blank" rel="noopener">${u}</a></div>`).join("")
+        : "<div>No LAN IP found — phone must use this PC’s Wi‑Fi address.</div>";
+    }
+    const steps = $("#readySteps");
+    if (steps) {
+      const list = host.next_steps || [];
+      steps.innerHTML = list.map((s) => `<div>• ${s}</div>`).join("");
+    }
+    return host;
+  }
+
+  function fillMapChannelSelect() {
+    const sel = $("#mapChannel");
+    if (!sel) return;
+    const cur = sel.value;
+    sel.innerHTML = CHANNELS.map((ch) => `<option value="${ch}">${ch}</option>`).join("");
+    if (cur && CHANNELS.includes(cur)) sel.value = cur;
+  }
+
+  function updateSelectedFrameHint() {
+    const el = $("#selectedFrameHint");
+    if (!el) return;
+    const f = state.selectedFrame;
+    el.textContent = f
+      ? `Selected frame: ${f.can_id_hex}  ${f.data_hex}`
+      : "Selected frame: none — click a row in CAN monitor first";
   }
 
   async function connect() {
@@ -443,9 +484,14 @@
       ? Object.values(state.messages.reduce((acc, m) => { acc[m.can_id_hex] = m; return acc; }, {}))
       : state.messages;
 
+    const selectedKey = state.selectedFrame
+      ? `${state.selectedFrame.can_id_hex}|${state.selectedFrame.data_hex}`
+      : "";
     body.innerHTML = rows.slice(-200).map((m) => {
       const t = (m.timestamp || "").toString().split("T")[1] || m.timestamp || "";
-      return `<tr>
+      const key = `${m.can_id_hex}|${m.data_hex}`;
+      const sel = key === selectedKey ? " selected-msg" : "";
+      return `<tr class="msg-row${sel}" data-can-id="${m.can_id_hex}" data-data-hex="${m.data_hex}" data-extended="${m.extended ? "1" : "0"}">
         <td>${t.replace("Z","").slice(0,12)}</td>
         <td class="can-id">${m.can_id_hex}</td>
         <td>${m.dlc}</td>
@@ -673,7 +719,10 @@
     if (hint && v.gesture) hint.textContent = v.gesture.last_event || hint.textContent;
     const mapHint = $("#mapHint");
     if (mapHint && v.map) {
-      mapHint.textContent = `Configured channels: ${ (v.map.configured_channels || []).length } / ${v.map.total_channels} — edit config/f150_2019_lighting_map.json`;
+      const n = (v.map.configured_channels || []).length;
+      mapHint.textContent = n
+        ? `Configured channels: ${n} / ${v.map.total_channels} — ${v.map.configured_channels.join(", ")}`
+        : `Configured channels: 0 / ${v.map.total_channels} — select a monitor frame and assign below`;
     }
     if (cfgFieldsReady && v.gesture && v.gesture.config) {
       $("#pressCount").value = v.gesture.config.presses_to_toggle;
@@ -1076,8 +1125,66 @@
     setDevicePreview(saved);
   }
 
+  const msgBody = $("#msgBody");
+  if (msgBody) {
+    msgBody.addEventListener("click", (e) => {
+      const row = e.target.closest("tr.msg-row");
+      if (!row) return;
+      state.selectedFrame = {
+        can_id_hex: row.dataset.canId,
+        data_hex: row.dataset.dataHex,
+        extended: row.dataset.extended === "1",
+      };
+      updateSelectedFrameHint();
+      $$("#msgBody tr.msg-row").forEach((r) => r.classList.toggle("selected-msg", r === row));
+    });
+  }
+
+  const btnAssignFrame = $("#btnAssignFrame");
+  if (btnAssignFrame) {
+    btnAssignFrame.addEventListener("click", async () => {
+      const f = state.selectedFrame;
+      if (!f) {
+        alert("Click a CAN monitor row first to select a frame.");
+        return;
+      }
+      const channel = $("#mapChannel")?.value;
+      const mapState = $("#mapState")?.value || "on";
+      if (!channel) return;
+      const res = await api("/vehicle/lighting-map/assign", {
+        method: "POST",
+        body: JSON.stringify({
+          channel,
+          state: mapState,
+          can_id: f.can_id_hex,
+          data_hex: f.data_hex,
+          extended: !!f.extended,
+          replace: true,
+        }),
+      });
+      renderVehicle(res.status);
+      refreshHost().catch(() => {});
+      alert(`Assigned ${f.can_id_hex} → ${channel} ${mapState.toUpperCase()}`);
+    });
+  }
+  const btnClearChannelMap = $("#btnClearChannelMap");
+  if (btnClearChannelMap) {
+    btnClearChannelMap.addEventListener("click", async () => {
+      const channel = $("#mapChannel")?.value;
+      if (!channel) return;
+      const current = await api("/vehicle/lighting-map");
+      if (!current.channels || !current.channels[channel]) return;
+      current.channels[channel] = { on: [], off: [] };
+      await api("/vehicle/lighting-map", { method: "POST", body: JSON.stringify(current) });
+      await refreshVehicle();
+      refreshHost().catch(() => {});
+    });
+  }
+
   // Boot
   buildChannelPads();
+  fillMapChannelSelect();
+  updateSelectedFrameHint();
   Promise.all([
     refreshVehicles(),
     refreshPorts(),
@@ -1087,6 +1194,7 @@
     refreshRecordings(),
     refreshProfiles(),
     refreshDiagnostics(),
+    refreshHost(),
   ]).catch(console.error);
   connectWs();
 })();

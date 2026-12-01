@@ -692,6 +692,9 @@ table.msgs tr:hover td { background: rgba(230, 161, 0, 0.08); }
 .truck-stage.playing .truck-photo {
   filter: saturate(0.9) contrast(1.05) brightness(0.94);
 }
+tr.msg-row { cursor: pointer; }
+tr.msg-row:hover { background: rgba(59, 130, 246, 0.12); }
+tr.msg-row.selected-msg { background: rgba(59, 130, 246, 0.28); }
 .channels {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));

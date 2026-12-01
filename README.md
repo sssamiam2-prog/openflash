@@ -19,23 +19,25 @@ Programmable automotive **CAN bus research** and **lighting simulation** platfor
 11. JSON configuration profiles  
 12. Mobile-friendly dashboard (Pi-ready)
 
-## Quick start (Windows)
+## Quick start (Windows — USB / Bluetooth OBD)
 
-```powershell
-cd "C:\Users\obxbu\OneDrive\Desktop\Apps I Built\OpenFlash"
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-python -m openflash
-```
+Double-click **`Start-OpenFlash.bat`** (or run `Start-OpenFlash.ps1`).
 
-Open **http://127.0.0.1:8080** (desktop) or **http://127.0.0.1:8080/m** (phone PWA).
+That starts OpenFlash on this PC at `0.0.0.0:8080`, prints your phone Wi‑Fi URLs, and opens the desktop UI.
+
+### Hardware workflow
+
+1. **Laptop:** plug USB OBD, or pair Bluetooth OBD (vLinker FD BT 3.0) in Windows Settings → COM port appears  
+2. **OpenFlash:** Refresh ports → Connect (vLinker FD / ELM / Auto) → Start monitor  
+3. **Phone (same Wi‑Fi):** open the Phone URL shown in the Connection panel (`http://<pc-ip>:8080/m`)  
+4. **Lighting TX (optional):** click a monitor frame → Vehicle control → Assign to a channel ON/OFF → Arm only after verifying on YOUR truck  
+
+Cloud/Render URL is UI-only — it cannot talk to a dongle on your desk.
 
 ### Access password
 
-OpenFlash shows a simple unlock page. Password: `1041`
-
-Override with `OPENFLASH_ACCESS_PASSWORD`, or set it empty to disable the gate locally.
+- **Local launcher:** unlocked by default  
+- **Render / published:** set `OPENFLASH_ACCESS_PASSWORD=1041` (already in `render.yaml`)
 
 ### Deploy (Render)
 

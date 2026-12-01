@@ -97,6 +97,44 @@ class VehicleControlService:
     def get_map(self) -> LightingCanMap:
         return self._lighting_map
 
+    def assign_channel_frame(
+        self,
+        channel: str,
+        state: str,
+        can_id: str,
+        data_hex: str,
+        extended: bool = False,
+        replace: bool = True,
+        comment: str = "",
+    ) -> LightingCanMap:
+        from openflash.models.vehicle_control import CanFrameSpec, ChannelFrameMap
+
+        if channel not in self._lighting_map.channels:
+            raise KeyError(f"Unknown lighting channel: {channel}")
+        if state not in {"on", "off"}:
+            raise ValueError("state must be 'on' or 'off'")
+        frame = CanFrameSpec(
+            can_id=can_id.strip(),
+            data_hex=data_hex.strip(),
+            extended=bool(extended),
+            comment=comment or f"Captured for {channel} {state}",
+        )
+        ch = self._lighting_map.channels[channel]
+        # Ensure ChannelFrameMap instance
+        if not isinstance(ch, ChannelFrameMap):
+            ch = ChannelFrameMap.model_validate(ch)
+            self._lighting_map.channels[channel] = ch
+        target = list(ch.on if state == "on" else ch.off)
+        if replace:
+            target = [frame]
+        else:
+            target.append(frame)
+        if state == "on":
+            ch.on = target
+        else:
+            ch.off = target
+        return self.save_map(self._lighting_map)
+
     def get_gesture(self) -> GestureConfig:
         return self._gesture
 

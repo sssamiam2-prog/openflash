@@ -24,8 +24,8 @@ class Settings(BaseSettings):
     debug: bool = False
 
     # Gate the whole UI / API with a password-only login page.
-    # Leave empty to disable the gate locally.
-    access_password: str = "1041"
+    # Empty locally by default; Render sets OPENFLASH_ACCESS_PASSWORD=1041.
+    access_password: str = ""
 
     # Safety — hard defaults; cannot be overridden to enable TX via env alone
     allow_vehicle_tx: bool = False
