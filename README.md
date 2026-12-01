@@ -31,6 +31,22 @@ python -m openflash
 
 Open **http://127.0.0.1:8080** (desktop) or **http://127.0.0.1:8080/m** (phone PWA).
 
+### Access password
+
+The UI is HTTP Basic Auth protected by default:
+
+- Username: `openflash`
+- Password: `1041`
+
+Override with `OPENFLASH_ACCESS_USERNAME` / `OPENFLASH_ACCESS_PASSWORD`, or set the password empty to disable the gate locally.
+
+### Deploy (Render)
+
+Private repo: [github.com/sssamiam2-prog/openflash](https://github.com/sssamiam2-prog/openflash)
+
+One-click Blueprint deploy: [Deploy to Render](https://render.com/deploy?repo=https://github.com/sssamiam2-prog/openflash)  
+(Sign in with GitHub, approve repo access, then create the service.)
+
 ### Vgate vLinker FD BT 3.0
 
 1. Pair the adapter in Windows Bluetooth settings.
