@@ -1,0 +1,386 @@
+{
+  "id": "ford_f150_2019",
+  "name": "2019 Ford F-150 Lariat",
+  "make": "Ford",
+  "model": "F-150",
+  "years": "2019",
+  "body": "pickup",
+  "preferred_bus": "MS-CAN",
+  "images": {
+    "front": "/static/img/vehicles/ford_f150_2019/front.jpg",
+    "side": "/static/img/vehicles/ford_f150_2019/side.jpg",
+    "rear": "/static/img/vehicles/ford_f150_2019/rear.jpg"
+  },
+  "channels": [
+    "headlight_l",
+    "headlight_r",
+    "high_beam_l",
+    "high_beam_r",
+    "turn_l",
+    "turn_r",
+    "fog_l",
+    "fog_r",
+    "fog_rear",
+    "brake",
+    "reverse",
+    "backup_camera",
+    "drl_l",
+    "drl_r",
+    "park_l",
+    "park_r",
+    "side_marker_l",
+    "side_marker_r",
+    "cargo",
+    "bed"
+  ],
+  "light_map": {
+    "front": {
+      "headlight_l": {
+        "x": 82.99,
+        "y": 51.36,
+        "c": "#fff4c2",
+        "shape": "burst",
+        "s": 12.0
+      },
+      "headlight_r": {
+        "x": 17.2,
+        "y": 51.6,
+        "c": "#fff4c2",
+        "shape": "burst",
+        "s": 12.0
+      },
+      "high_beam_l": {
+        "x": 83.71,
+        "y": 43.71,
+        "c": "#ffffff",
+        "shape": "burst",
+        "s": 14.0
+      },
+      "high_beam_r": {
+        "x": 17.2,
+        "y": 43.47,
+        "c": "#ffffff",
+        "shape": "burst",
+        "s": 14.0
+      },
+      "drl_l": {
+        "x": 87.54,
+        "y": 48.01,
+        "c": "#e8f2ff",
+        "shape": "arc",
+        "s": 12.0,
+        "w": 9.0,
+        "h": 8.0
+      },
+      "drl_r": {
+        "x": 12.66,
+        "y": 48.01,
+        "c": "#e8f2ff",
+        "shape": "arc",
+        "s": 12.0,
+        "w": 9.0,
+        "h": 8.0
+      },
+      "turn_l": {
+        "x": 83.71,
+        "y": 48.25,
+        "c": "#ff9a1a",
+        "shape": "burst",
+        "s": 8.5
+      },
+      "turn_r": {
+        "x": 16.72,
+        "y": 47.77,
+        "c": "#ff9a1a",
+        "shape": "burst",
+        "s": 8.5
+      },
+      "park_l": {
+        "x": 86.82,
+        "y": 48.49,
+        "c": "#ffc14d",
+        "shape": "burst",
+        "s": 7.0
+      },
+      "park_r": {
+        "x": 15.77,
+        "y": 48.25,
+        "c": "#ffc14d",
+        "shape": "burst",
+        "s": 7.0
+      },
+      "side_marker_l": {
+        "x": 88.02,
+        "y": 48.73,
+        "c": "#ff9a1a",
+        "shape": "burst",
+        "s": 25.5
+      },
+      "side_marker_r": {
+        "x": 10.26,
+        "y": 47.77,
+        "c": "#ff9a1a",
+        "shape": "burst",
+        "s": 5.5
+      },
+      "fog_l": {
+        "x": 82.75,
+        "y": 62.37,
+        "c": "#ffe08a",
+        "shape": "burst",
+        "s": 7.5
+      },
+      "fog_r": {
+        "x": 17.92,
+        "y": 62.6,
+        "c": "#ffe08a",
+        "shape": "burst",
+        "s": 7.5
+      }
+    },
+    "side": {
+      "headlight_l": {
+        "x": 11.5,
+        "y": 52.0,
+        "c": "#fff4c2",
+        "shape": "burst",
+        "s": 9.0
+      },
+      "high_beam_l": {
+        "x": 11.0,
+        "y": 51.0,
+        "c": "#ffffff",
+        "shape": "burst",
+        "s": 11.0
+      },
+      "drl_l": {
+        "x": 12.2,
+        "y": 50.0,
+        "c": "#e8f2ff",
+        "shape": "arc",
+        "w": 5.0,
+        "h": 6.0
+      },
+      "turn_l": {
+        "x": 9.62,
+        "y": 58.54,
+        "c": "#ff9a1a",
+        "shape": "burst",
+        "s": 6.5
+      },
+      "park_l": {
+        "x": 9.48,
+        "y": 60.69,
+        "c": "#ffc14d",
+        "shape": "burst",
+        "s": 5.5
+      },
+      "side_marker_l": {
+        "x": 33.57,
+        "y": 41.55,
+        "c": "#ff9a1a",
+        "shape": "burst",
+        "s": 5.0
+      },
+      "cargo": {
+        "x": 58.0,
+        "y": 33.5,
+        "c": "#fff7d6",
+        "shape": "streak",
+        "w": 14.0,
+        "h": 5.0
+      },
+      "bed": {
+        "x": 66.0,
+        "y": 39.5,
+        "c": "#ffe08a",
+        "shape": "streak",
+        "w": 16.0,
+        "h": 7.0
+      },
+      "brake": {
+        "x": 90.5,
+        "y": 50.5,
+        "c": "#ff2a2a",
+        "shape": "burst",
+        "s": 8.5
+      },
+      "reverse": {
+        "x": 91.0,
+        "y": 53.0,
+        "c": "#f5f8ff",
+        "shape": "burst",
+        "s": 6.5
+      },
+      "turn_r": {
+        "x": 90.5,
+        "y": 55.0,
+        "c": "#ff9a1a",
+        "shape": "burst",
+        "s": 6.5
+      },
+      "fog_rear": {
+        "x": 90.5,
+        "y": 58.0,
+        "c": "#ff3b30",
+        "shape": "burst",
+        "s": 5.5
+      },
+      "backup_camera": {
+        "x": 88.0,
+        "y": 43.5,
+        "c": "#dce9ff",
+        "shape": "burst",
+        "s": 5.5
+      },
+      "park_r": {
+        "x": 90.5,
+        "y": 51.5,
+        "c": "#ffc14d",
+        "shape": "burst",
+        "s": 5.0
+      },
+      "fog_l": {
+        "x": 15.5,
+        "y": 66.5,
+        "c": "#ffe08a",
+        "shape": "burst",
+        "s": 6.5
+      }
+    },
+    "rear": {
+      "brake": {
+        "x": 49.98,
+        "y": 16.83,
+        "c": "#ff2a2a",
+        "shape": "streak",
+        "s": 12.0,
+        "w": 16.0,
+        "h": 4.5
+      },
+      "turn_l": {
+        "x": 85.86,
+        "y": 44.58,
+        "c": "#ff9a1a",
+        "shape": "burst",
+        "s": 10.0
+      },
+      "turn_r": {
+        "x": 13.85,
+        "y": 42.91,
+        "c": "#ff9a1a",
+        "shape": "burst",
+        "s": 10.0
+      },
+      "park_l": {
+        "x": 86.58,
+        "y": 52.48,
+        "c": "#ff3b30",
+        "shape": "burst",
+        "s": 9.5
+      },
+      "park_r": {
+        "x": 13.85,
+        "y": 52.72,
+        "c": "#ff3b30",
+        "shape": "burst",
+        "s": 9.5
+      },
+      "reverse": {
+        "x": 100.0,
+        "y": 4.39,
+        "c": "#f5f8ff",
+        "shape": "burst",
+        "s": 12.0,
+        "w": 10.0,
+        "h": 5.5
+      },
+      "fog_rear": {
+        "x": 100.0,
+        "y": 14.92,
+        "c": "#ff3b30",
+        "shape": "streak",
+        "s": 12.0,
+        "w": 28.0,
+        "h": 4.5
+      },
+      "backup_camera": {
+        "x": 52.61,
+        "y": 38.36,
+        "c": "#dce9ff",
+        "shape": "burst",
+        "s": 8.0
+      },
+      "cargo": {
+        "x": 50.22,
+        "y": 20.18,
+        "c": "#fff7d6",
+        "shape": "streak",
+        "s": 12.0,
+        "w": 18.0,
+        "h": 4.5
+      },
+      "bed": {
+        "x": 76.05,
+        "y": 31.9,
+        "c": "#ffe08a",
+        "shape": "streak",
+        "s": 12.0,
+        "w": 24.0,
+        "h": 6.5
+      },
+      "side_marker_l": {
+        "x": 89.45,
+        "y": 48.65,
+        "c": "#ff9a1a",
+        "shape": "burst",
+        "s": 5.5
+      },
+      "side_marker_r": {
+        "x": 9.07,
+        "y": 48.17,
+        "c": "#ff9a1a",
+        "shape": "burst",
+        "s": 5.5
+      }
+    }
+  },
+  "extras": {
+    "front": [],
+    "side": [],
+    "rear": [
+      {
+        "id": "tail_l",
+        "channel": "brake",
+        "x": 86.58,
+        "y": 53.44,
+        "c": "#ff2a2a",
+        "s": 12.0
+      },
+      {
+        "id": "tail_r",
+        "channel": "brake",
+        "x": 13.85,
+        "y": 53.91,
+        "c": "#ff2a2a",
+        "s": 12.0
+      },
+      {
+        "id": "rev_l",
+        "channel": "reverse",
+        "x": 85.86,
+        "y": 48.89,
+        "c": "#f5f8ff",
+        "s": 7.5
+      },
+      {
+        "id": "rev_r",
+        "channel": "reverse",
+        "x": 13.85,
+        "y": 48.89,
+        "c": "#f5f8ff",
+        "s": 7.5
+      }
+    ]
+  }
+}

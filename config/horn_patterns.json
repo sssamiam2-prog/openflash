@@ -1,0 +1,324 @@
+[
+  {
+    "id": "horn-single",
+    "name": "Single Honk",
+    "description": "One short horn blast",
+    "loop": false,
+    "steps": [
+      {
+        "duration_ms": 280,
+        "level": 1.0,
+        "frequency_hz": 420.0,
+        "sweep_from_hz": null,
+        "sweep_to_hz": null,
+        "label": "honk"
+      },
+      {
+        "duration_ms": 400,
+        "level": 0.0,
+        "frequency_hz": 420.0,
+        "sweep_from_hz": null,
+        "sweep_to_hz": null,
+        "label": "rest"
+      }
+    ],
+    "execution_mode": "simulation_only"
+  },
+  {
+    "id": "horn-double",
+    "name": "Double Honk",
+    "description": "Two short blasts",
+    "loop": false,
+    "steps": [
+      {
+        "duration_ms": 180,
+        "level": 1.0,
+        "frequency_hz": 420.0,
+        "sweep_from_hz": null,
+        "sweep_to_hz": null,
+        "label": "1"
+      },
+      {
+        "duration_ms": 120,
+        "level": 0.0,
+        "frequency_hz": 420.0,
+        "sweep_from_hz": null,
+        "sweep_to_hz": null,
+        "label": "gap"
+      },
+      {
+        "duration_ms": 180,
+        "level": 1.0,
+        "frequency_hz": 420.0,
+        "sweep_from_hz": null,
+        "sweep_to_hz": null,
+        "label": "2"
+      },
+      {
+        "duration_ms": 500,
+        "level": 0.0,
+        "frequency_hz": 420.0,
+        "sweep_from_hz": null,
+        "sweep_to_hz": null,
+        "label": "rest"
+      }
+    ],
+    "execution_mode": "simulation_only"
+  },
+  {
+    "id": "horn-triple",
+    "name": "Triple Pulse",
+    "description": "Three rapid horn pulses",
+    "loop": true,
+    "steps": [
+      {
+        "duration_ms": 120,
+        "level": 1.0,
+        "frequency_hz": 440.0,
+        "sweep_from_hz": null,
+        "sweep_to_hz": null,
+        "label": "1"
+      },
+      {
+        "duration_ms": 80,
+        "level": 0.0,
+        "frequency_hz": 440.0,
+        "sweep_from_hz": null,
+        "sweep_to_hz": null,
+        "label": "."
+      },
+      {
+        "duration_ms": 120,
+        "level": 1.0,
+        "frequency_hz": 440.0,
+        "sweep_from_hz": null,
+        "sweep_to_hz": null,
+        "label": "2"
+      },
+      {
+        "duration_ms": 80,
+        "level": 0.0,
+        "frequency_hz": 440.0,
+        "sweep_from_hz": null,
+        "sweep_to_hz": null,
+        "label": "."
+      },
+      {
+        "duration_ms": 120,
+        "level": 1.0,
+        "frequency_hz": 440.0,
+        "sweep_from_hz": null,
+        "sweep_to_hz": null,
+        "label": "3"
+      },
+      {
+        "duration_ms": 450,
+        "level": 0.0,
+        "frequency_hz": 440.0,
+        "sweep_from_hz": null,
+        "sweep_to_hz": null,
+        "label": "rest"
+      }
+    ],
+    "execution_mode": "simulation_only"
+  },
+  {
+    "id": "horn-air-blast",
+    "name": "Air Horn Blast",
+    "description": "Low long air-horn style tone",
+    "loop": true,
+    "steps": [
+      {
+        "duration_ms": 900,
+        "level": 1.0,
+        "frequency_hz": 180.0,
+        "sweep_from_hz": null,
+        "sweep_to_hz": null,
+        "label": "blast"
+      },
+      {
+        "duration_ms": 500,
+        "level": 0.0,
+        "frequency_hz": 180.0,
+        "sweep_from_hz": null,
+        "sweep_to_hz": null,
+        "label": "rest"
+      }
+    ],
+    "execution_mode": "simulation_only"
+  },
+  {
+    "id": "horn-siren-wail",
+    "name": "Siren Wail",
+    "description": "Slow rising/falling siren sweep",
+    "loop": true,
+    "steps": [
+      {
+        "duration_ms": 1600,
+        "level": 0.95,
+        "frequency_hz": null,
+        "sweep_from_hz": 650.0,
+        "sweep_to_hz": 1450.0,
+        "label": "up"
+      },
+      {
+        "duration_ms": 1600,
+        "level": 0.95,
+        "frequency_hz": null,
+        "sweep_from_hz": 1450.0,
+        "sweep_to_hz": 650.0,
+        "label": "down"
+      }
+    ],
+    "execution_mode": "simulation_only"
+  },
+  {
+    "id": "horn-siren-yelp",
+    "name": "Siren Yelp",
+    "description": "Fast yelp sweep (pursuit-style sim)",
+    "loop": true,
+    "steps": [
+      {
+        "duration_ms": 220,
+        "level": 1.0,
+        "frequency_hz": null,
+        "sweep_from_hz": 700.0,
+        "sweep_to_hz": 1600.0,
+        "label": "up"
+      },
+      {
+        "duration_ms": 220,
+        "level": 1.0,
+        "frequency_hz": null,
+        "sweep_from_hz": 1600.0,
+        "sweep_to_hz": 700.0,
+        "label": "down"
+      }
+    ],
+    "execution_mode": "simulation_only"
+  },
+  {
+    "id": "horn-siren-hilo",
+    "name": "Siren Hi-Lo",
+    "description": "Alternating high / low tones",
+    "loop": true,
+    "steps": [
+      {
+        "duration_ms": 350,
+        "level": 1.0,
+        "frequency_hz": 980.0,
+        "sweep_from_hz": null,
+        "sweep_to_hz": null,
+        "label": "hi"
+      },
+      {
+        "duration_ms": 350,
+        "level": 1.0,
+        "frequency_hz": 620.0,
+        "sweep_from_hz": null,
+        "sweep_to_hz": null,
+        "label": "lo"
+      }
+    ],
+    "execution_mode": "simulation_only"
+  },
+  {
+    "id": "horn-siren-phaser",
+    "name": "Siren Phaser",
+    "description": "Rapid alternating phaser",
+    "loop": true,
+    "steps": [
+      {
+        "duration_ms": 70,
+        "level": 1.0,
+        "frequency_hz": 1100.0,
+        "sweep_from_hz": null,
+        "sweep_to_hz": null,
+        "label": "a"
+      },
+      {
+        "duration_ms": 70,
+        "level": 1.0,
+        "frequency_hz": 750.0,
+        "sweep_from_hz": null,
+        "sweep_to_hz": null,
+        "label": "b"
+      }
+    ],
+    "execution_mode": "simulation_only"
+  },
+  {
+    "id": "horn-siren-priority",
+    "name": "Priority / Piercer",
+    "description": "Sharp high burst pattern",
+    "loop": true,
+    "steps": [
+      {
+        "duration_ms": 60,
+        "level": 1.0,
+        "frequency_hz": 1800.0,
+        "sweep_from_hz": null,
+        "sweep_to_hz": null,
+        "label": "pip"
+      },
+      {
+        "duration_ms": 40,
+        "level": 0.0,
+        "frequency_hz": 1800.0,
+        "sweep_from_hz": null,
+        "sweep_to_hz": null,
+        "label": "."
+      },
+      {
+        "duration_ms": 60,
+        "level": 1.0,
+        "frequency_hz": 1800.0,
+        "sweep_from_hz": null,
+        "sweep_to_hz": null,
+        "label": "pip"
+      },
+      {
+        "duration_ms": 40,
+        "level": 0.0,
+        "frequency_hz": 1800.0,
+        "sweep_from_hz": null,
+        "sweep_to_hz": null,
+        "label": "."
+      },
+      {
+        "duration_ms": 60,
+        "level": 1.0,
+        "frequency_hz": 1800.0,
+        "sweep_from_hz": null,
+        "sweep_to_hz": null,
+        "label": "pip"
+      },
+      {
+        "duration_ms": 280,
+        "level": 0.0,
+        "frequency_hz": 1800.0,
+        "sweep_from_hz": null,
+        "sweep_to_hz": null,
+        "label": "gap"
+      }
+    ],
+    "execution_mode": "simulation_only"
+  },
+  {
+    "id": "horn-manual-hold",
+    "name": "Manual Hold (Sim)",
+    "description": "Steady horn while pattern loops a long on-step",
+    "loop": true,
+    "steps": [
+      {
+        "duration_ms": 1000,
+        "level": 1.0,
+        "frequency_hz": 400.0,
+        "sweep_from_hz": null,
+        "sweep_to_hz": null,
+        "label": "hold"
+      }
+    ],
+    "execution_mode": "simulation_only"
+  }
+]

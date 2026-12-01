@@ -1,0 +1,40 @@
+{
+  "vehicle": "2019_ford_f150_lariat",
+  "notes": [
+    "TEMPLATE — verify every frame on YOUR truck before arming vehicle TX.",
+    "Capture steering-wheel and lighting traffic with OpenFlash monitor / FORScan, then fill can_id + data.",
+    "Empty channel maps mean that channel is preview-only until configured.",
+    "MS-CAN is typical for Ford body / lighting; use vLinker FD software MS-CAN switch.",
+    "Illegal use of emergency-style lighting on public roads is your responsibility."
+  ],
+  "preferred_bus": "MS-CAN",
+  "tx_interval_ms": 40,
+  "channels": {
+    "headlight_l": { "on": [], "off": [] },
+    "headlight_r": { "on": [], "off": [] },
+    "high_beam_l": { "on": [], "off": [] },
+    "high_beam_r": { "on": [], "off": [] },
+    "turn_l": { "on": [], "off": [] },
+    "turn_r": { "on": [], "off": [] },
+    "fog_l": { "on": [], "off": [] },
+    "fog_r": { "on": [], "off": [] },
+    "fog_rear": { "on": [], "off": [] },
+    "brake": { "on": [], "off": [] },
+    "reverse": { "on": [], "off": [] },
+    "backup_camera": { "on": [], "off": [] },
+    "drl_l": { "on": [], "off": [] },
+    "drl_r": { "on": [], "off": [] },
+    "park_l": { "on": [], "off": [] },
+    "park_r": { "on": [], "off": [] },
+    "side_marker_l": { "on": [], "off": [] },
+    "side_marker_r": { "on": [], "off": [] },
+    "cargo": { "on": [], "off": [] },
+    "bed": { "on": [], "off": [] }
+  },
+  "frame_example": {
+    "can_id": "0x3B3",
+    "data_hex": "00 00 00 01 00 00 00 00",
+    "extended": false,
+    "comment": "Example only — replace with captured frames from your F-150"
+  }
+}

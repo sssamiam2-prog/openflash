@@ -1,0 +1,16 @@
+{
+  "enabled": true,
+  "presses_to_toggle": 3,
+  "window_ms": 2500,
+  "cooldown_ms": 1500,
+  "bus": "MS-CAN",
+  "learned": {
+    "can_id": null,
+    "can_id_hex": null,
+    "data_hex": null,
+    "match_mode": "id_and_data",
+    "notes": "Use Learn mode, press the steering-wheel button, then Save."
+  },
+  "bound_pattern_id": null,
+  "bound_pattern_name": null
+}

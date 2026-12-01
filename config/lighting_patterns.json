@@ -1,0 +1,1433 @@
+[
+  {
+    "id": "canned-all-front",
+    "name": "All Front",
+    "description": "All forward-facing lamps on/off",
+    "loop": true,
+    "steps": [
+      {
+        "duration_ms": 350,
+        "channels": {
+          "headlight_l": 1.0,
+          "headlight_r": 1.0,
+          "high_beam_l": 1.0,
+          "high_beam_r": 1.0,
+          "drl_l": 1.0,
+          "drl_r": 1.0,
+          "fog_l": 1.0,
+          "fog_r": 1.0,
+          "park_l": 1.0,
+          "park_r": 1.0
+        },
+        "label": "front on"
+      },
+      {
+        "duration_ms": 350,
+        "channels": {},
+        "label": "off"
+      }
+    ],
+    "execution_mode": "simulation_only"
+  },
+  {
+    "id": "canned-all-rear",
+    "name": "All Rear",
+    "description": "Brake / reverse / backup camera / rear fog pulse",
+    "loop": true,
+    "steps": [
+      {
+        "duration_ms": 350,
+        "channels": {
+          "brake": 1.0,
+          "reverse": 1.0,
+          "backup_camera": 1.0,
+          "fog_rear": 1.0,
+          "park_l": 0.6,
+          "park_r": 0.6
+        },
+        "label": "rear on"
+      },
+      {
+        "duration_ms": 350,
+        "channels": {},
+        "label": "off"
+      }
+    ],
+    "execution_mode": "simulation_only"
+  },
+  {
+    "id": "canned-all-strobe",
+    "name": "All (Strobe Effect)",
+    "description": "Fast full-vehicle strobe",
+    "loop": true,
+    "steps": [
+      {
+        "duration_ms": 70,
+        "channels": {
+          "headlight_l": 1.0,
+          "headlight_r": 1.0,
+          "high_beam_l": 1.0,
+          "high_beam_r": 1.0,
+          "drl_l": 1.0,
+          "drl_r": 1.0,
+          "fog_l": 1.0,
+          "fog_r": 1.0,
+          "park_l": 0.6,
+          "park_r": 0.6,
+          "brake": 1.0,
+          "reverse": 1.0,
+          "backup_camera": 1.0,
+          "fog_rear": 1.0,
+          "turn_l": 1.0,
+          "turn_r": 1.0,
+          "side_marker_l": 1.0,
+          "side_marker_r": 1.0,
+          "cargo": 1.0,
+          "bed": 1.0
+        },
+        "label": "on"
+      },
+      {
+        "duration_ms": 70,
+        "channels": {},
+        "label": "off"
+      },
+      {
+        "duration_ms": 70,
+        "channels": {
+          "headlight_l": 1.0,
+          "headlight_r": 1.0,
+          "high_beam_l": 1.0,
+          "high_beam_r": 1.0,
+          "drl_l": 1.0,
+          "drl_r": 1.0,
+          "fog_l": 1.0,
+          "fog_r": 1.0,
+          "park_l": 0.6,
+          "park_r": 0.6,
+          "brake": 1.0,
+          "reverse": 1.0,
+          "backup_camera": 1.0,
+          "fog_rear": 1.0,
+          "turn_l": 1.0,
+          "turn_r": 1.0,
+          "side_marker_l": 1.0,
+          "side_marker_r": 1.0,
+          "cargo": 1.0,
+          "bed": 1.0
+        },
+        "label": "on"
+      },
+      {
+        "duration_ms": 180,
+        "channels": {},
+        "label": "gap"
+      }
+    ],
+    "execution_mode": "simulation_only"
+  },
+  {
+    "id": "canned-all-wigwag",
+    "name": "All Wigwag",
+    "description": "Left vs right alternating across the truck",
+    "loop": true,
+    "steps": [
+      {
+        "duration_ms": 140,
+        "channels": {
+          "headlight_l": 1.0,
+          "high_beam_l": 1.0,
+          "drl_l": 1.0,
+          "turn_l": 1.0,
+          "park_l": 1.0,
+          "side_marker_l": 1.0,
+          "brake": 0.4
+        },
+        "label": "left"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "headlight_r": 1.0,
+          "high_beam_r": 1.0,
+          "drl_r": 1.0,
+          "turn_r": 1.0,
+          "park_r": 1.0,
+          "side_marker_r": 1.0,
+          "reverse": 0.5
+        },
+        "label": "right"
+      }
+    ],
+    "execution_mode": "simulation_only"
+  },
+  {
+    "id": "canned-front-wigwag",
+    "name": "Front Wigwag",
+    "description": "Alternating headlights / high beams",
+    "loop": true,
+    "steps": [
+      {
+        "duration_ms": 120,
+        "channels": {
+          "headlight_l": 1.0,
+          "high_beam_l": 1.0,
+          "drl_l": 1.0
+        },
+        "label": "L"
+      },
+      {
+        "duration_ms": 120,
+        "channels": {
+          "headlight_r": 1.0,
+          "high_beam_r": 1.0,
+          "drl_r": 1.0
+        },
+        "label": "R"
+      }
+    ],
+    "execution_mode": "simulation_only"
+  },
+  {
+    "id": "canned-rear-wigwag",
+    "name": "Rear Wigwag",
+    "description": "Alternating brake emphasis (sim)",
+    "loop": true,
+    "steps": [
+      {
+        "duration_ms": 130,
+        "channels": {
+          "brake": 1.0,
+          "fog_rear": 1.0,
+          "park_l": 1.0
+        },
+        "label": "L bias"
+      },
+      {
+        "duration_ms": 130,
+        "channels": {
+          "reverse": 1.0,
+          "backup_camera": 1.0,
+          "park_r": 1.0
+        },
+        "label": "R bias"
+      }
+    ],
+    "execution_mode": "simulation_only"
+  },
+  {
+    "id": "canned-hazards",
+    "name": "Hazards",
+    "description": "Four-way flashers (both turn signals)",
+    "loop": true,
+    "steps": [
+      {
+        "duration_ms": 400,
+        "channels": {
+          "turn_l": 1.0,
+          "turn_r": 1.0
+        },
+        "label": "on"
+      },
+      {
+        "duration_ms": 400,
+        "channels": {},
+        "label": "off"
+      }
+    ],
+    "execution_mode": "simulation_only"
+  },
+  {
+    "id": "canned-left-turn",
+    "name": "Left Turn",
+    "description": "Left turn signal",
+    "loop": true,
+    "steps": [
+      {
+        "duration_ms": 350,
+        "channels": {
+          "turn_l": 1.0,
+          "side_marker_l": 0.8
+        },
+        "label": "on"
+      },
+      {
+        "duration_ms": 350,
+        "channels": {},
+        "label": "off"
+      }
+    ],
+    "execution_mode": "simulation_only"
+  },
+  {
+    "id": "canned-right-turn",
+    "name": "Right Turn",
+    "description": "Right turn signal",
+    "loop": true,
+    "steps": [
+      {
+        "duration_ms": 350,
+        "channels": {
+          "turn_r": 1.0,
+          "side_marker_r": 0.8
+        },
+        "label": "on"
+      },
+      {
+        "duration_ms": 350,
+        "channels": {},
+        "label": "off"
+      }
+    ],
+    "execution_mode": "simulation_only"
+  },
+  {
+    "id": "canned-cruise",
+    "name": "Cruise / DRL",
+    "description": "Steady DRL + parks (no flash)",
+    "loop": true,
+    "steps": [
+      {
+        "duration_ms": 1000,
+        "channels": {
+          "drl_l": 1.0,
+          "drl_r": 1.0,
+          "park_l": 0.5,
+          "park_r": 0.5
+        },
+        "label": "steady"
+      }
+    ],
+    "execution_mode": "simulation_only"
+  },
+  {
+    "id": "canned-brake-tap",
+    "name": "Brake Tap",
+    "description": "Brake lamp pulse",
+    "loop": true,
+    "steps": [
+      {
+        "duration_ms": 220,
+        "channels": {
+          "brake": 1.0
+        },
+        "label": "on"
+      },
+      {
+        "duration_ms": 220,
+        "channels": {},
+        "label": "off"
+      }
+    ],
+    "execution_mode": "simulation_only"
+  },
+  {
+    "id": "canned-reverse-strobe",
+    "name": "Reverse Strobe",
+    "description": "Reverse lamps + backup camera light strobe",
+    "loop": true,
+    "steps": [
+      {
+        "duration_ms": 90,
+        "channels": {
+          "reverse": 1.0,
+          "backup_camera": 1.0
+        },
+        "label": "on"
+      },
+      {
+        "duration_ms": 90,
+        "channels": {},
+        "label": "off"
+      }
+    ],
+    "execution_mode": "simulation_only"
+  },
+  {
+    "id": "canned-backup-camera",
+    "name": "Backup Camera Light",
+    "description": "Tailgate camera illumination (often with reverse)",
+    "loop": true,
+    "steps": [
+      {
+        "duration_ms": 400,
+        "channels": {
+          "backup_camera": 1.0,
+          "reverse": 0.35
+        },
+        "label": "on"
+      },
+      {
+        "duration_ms": 200,
+        "channels": {},
+        "label": "off"
+      }
+    ],
+    "execution_mode": "simulation_only"
+  },
+  {
+    "id": "canned-fog-sweep",
+    "name": "Fog Sweep",
+    "description": "Front fog then rear fog",
+    "loop": true,
+    "steps": [
+      {
+        "duration_ms": 250,
+        "channels": {
+          "fog_l": 1.0,
+          "fog_r": 1.0
+        },
+        "label": "front fog"
+      },
+      {
+        "duration_ms": 100,
+        "channels": {},
+        "label": "off"
+      },
+      {
+        "duration_ms": 250,
+        "channels": {
+          "fog_rear": 1.0
+        },
+        "label": "rear fog"
+      },
+      {
+        "duration_ms": 100,
+        "channels": {},
+        "label": "off"
+      }
+    ],
+    "execution_mode": "simulation_only"
+  },
+  {
+    "id": "canned-quad-strobe",
+    "name": "Quad Corner Strobe",
+    "description": "Corners fire in sequence",
+    "loop": true,
+    "steps": [
+      {
+        "duration_ms": 90,
+        "channels": {
+          "headlight_l": 1.0,
+          "turn_l": 1.0
+        },
+        "label": "FL"
+      },
+      {
+        "duration_ms": 90,
+        "channels": {
+          "headlight_r": 1.0,
+          "turn_r": 1.0
+        },
+        "label": "FR"
+      },
+      {
+        "duration_ms": 90,
+        "channels": {
+          "brake": 1.0,
+          "park_r": 1.0
+        },
+        "label": "RR"
+      },
+      {
+        "duration_ms": 90,
+        "channels": {
+          "reverse": 1.0,
+          "park_l": 1.0
+        },
+        "label": "RL"
+      }
+    ],
+    "execution_mode": "simulation_only"
+  },
+  {
+    "id": "canned-bed-cargo",
+    "name": "Bed / Cargo",
+    "description": "Bed and cargo lamp flash",
+    "loop": true,
+    "steps": [
+      {
+        "duration_ms": 300,
+        "channels": {
+          "bed": 1.0,
+          "cargo": 1.0
+        },
+        "label": "on"
+      },
+      {
+        "duration_ms": 300,
+        "channels": {},
+        "label": "off"
+      }
+    ],
+    "execution_mode": "simulation_only"
+  },
+  {
+    "id": "canned-pursuit",
+    "name": "Pursuit Chase (Sim)",
+    "description": "Aggressive multi-phase demo \u2014 simulation only",
+    "loop": true,
+    "steps": [
+      {
+        "duration_ms": 60,
+        "channels": {
+          "headlight_l": 1.0,
+          "high_beam_l": 1.0,
+          "turn_l": 1.0
+        },
+        "label": "L1"
+      },
+      {
+        "duration_ms": 60,
+        "channels": {
+          "headlight_r": 1.0,
+          "high_beam_r": 1.0,
+          "turn_r": 1.0
+        },
+        "label": "R1"
+      },
+      {
+        "duration_ms": 60,
+        "channels": {
+          "brake": 1.0,
+          "fog_rear": 1.0
+        },
+        "label": "rear"
+      },
+      {
+        "duration_ms": 60,
+        "channels": {
+          "headlight_l": 1.0,
+          "headlight_r": 1.0,
+          "high_beam_l": 1.0,
+          "high_beam_r": 1.0,
+          "drl_l": 1.0,
+          "drl_r": 1.0,
+          "fog_l": 1.0,
+          "fog_r": 1.0,
+          "park_l": 0.6,
+          "park_r": 0.6,
+          "brake": 1.0,
+          "reverse": 1.0,
+          "backup_camera": 1.0,
+          "fog_rear": 1.0,
+          "turn_l": 1.0,
+          "turn_r": 1.0,
+          "side_marker_l": 1.0,
+          "side_marker_r": 1.0,
+          "cargo": 1.0,
+          "bed": 1.0
+        },
+        "label": "all"
+      },
+      {
+        "duration_ms": 120,
+        "channels": {},
+        "label": "gap"
+      }
+    ],
+    "execution_mode": "simulation_only"
+  },
+  {
+    "id": "75f0733c-8c02-4bdf-92bb-98c3bd2b233f",
+    "name": "UnitTest",
+    "description": "",
+    "loop": true,
+    "steps": [
+      {
+        "duration_ms": 50,
+        "channels": {
+          "brake": 1.0,
+          "backup_camera": 1.0
+        },
+        "label": ""
+      }
+    ],
+    "execution_mode": "simulation_only"
+  },
+  {
+    "id": "canned-beam-circle-left",
+    "name": "Beam Circle Left",
+    "description": "Headlights + brights chase counterclockwise (L low \u2192 L high \u2192 R high \u2192 R low)",
+    "loop": true,
+    "steps": [
+      {
+        "duration_ms": 100,
+        "channels": {
+          "headlight_l": 1.0
+        },
+        "label": "HL L"
+      },
+      {
+        "duration_ms": 100,
+        "channels": {
+          "high_beam_l": 1.0
+        },
+        "label": "HB L"
+      },
+      {
+        "duration_ms": 100,
+        "channels": {
+          "high_beam_r": 1.0
+        },
+        "label": "HB R"
+      },
+      {
+        "duration_ms": 100,
+        "channels": {
+          "headlight_r": 1.0
+        },
+        "label": "HL R"
+      }
+    ],
+    "execution_mode": "simulation_only"
+  },
+  {
+    "id": "canned-beam-circle-right",
+    "name": "Beam Circle Right",
+    "description": "Headlights + brights chase clockwise (R low \u2192 R high \u2192 L high \u2192 L low)",
+    "loop": true,
+    "steps": [
+      {
+        "duration_ms": 100,
+        "channels": {
+          "headlight_r": 1.0
+        },
+        "label": "HL R"
+      },
+      {
+        "duration_ms": 100,
+        "channels": {
+          "high_beam_r": 1.0
+        },
+        "label": "HB R"
+      },
+      {
+        "duration_ms": 100,
+        "channels": {
+          "high_beam_l": 1.0
+        },
+        "label": "HB L"
+      },
+      {
+        "duration_ms": 100,
+        "channels": {
+          "headlight_l": 1.0
+        },
+        "label": "HL L"
+      }
+    ],
+    "execution_mode": "simulation_only"
+  },
+  {
+    "id": "canned-beam-circle-lr",
+    "name": "Beam Circle L\u2194R",
+    "description": "Full circle left, then full circle right, repeating",
+    "loop": true,
+    "steps": [
+      {
+        "duration_ms": 100,
+        "channels": {
+          "headlight_l": 1.0
+        },
+        "label": "L\u00b7HL L"
+      },
+      {
+        "duration_ms": 100,
+        "channels": {
+          "high_beam_l": 1.0
+        },
+        "label": "L\u00b7HB L"
+      },
+      {
+        "duration_ms": 100,
+        "channels": {
+          "high_beam_r": 1.0
+        },
+        "label": "L\u00b7HB R"
+      },
+      {
+        "duration_ms": 100,
+        "channels": {
+          "headlight_r": 1.0
+        },
+        "label": "L\u00b7HL R"
+      },
+      {
+        "duration_ms": 100,
+        "channels": {
+          "headlight_r": 1.0
+        },
+        "label": "R\u00b7HL R"
+      },
+      {
+        "duration_ms": 100,
+        "channels": {
+          "high_beam_r": 1.0
+        },
+        "label": "R\u00b7HB R"
+      },
+      {
+        "duration_ms": 100,
+        "channels": {
+          "high_beam_l": 1.0
+        },
+        "label": "R\u00b7HB L"
+      },
+      {
+        "duration_ms": 100,
+        "channels": {
+          "headlight_l": 1.0
+        },
+        "label": "R\u00b7HL L"
+      }
+    ],
+    "execution_mode": "simulation_only"
+  },
+  {
+    "id": "canned-front-ring-left",
+    "name": "Front Ring Left",
+    "description": "Fog + low + bright + DRL chase around the front (L\u2192R)",
+    "loop": true,
+    "steps": [
+      {
+        "duration_ms": 140,
+        "channels": {
+          "fog_l": 1.0
+        },
+        "label": "fog L"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "headlight_l": 1.0
+        },
+        "label": "HL L"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "high_beam_l": 1.0
+        },
+        "label": "HB L"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "drl_l": 1.0
+        },
+        "label": "DRL L"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "drl_r": 1.0
+        },
+        "label": "DRL R"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "high_beam_r": 1.0
+        },
+        "label": "HB R"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "headlight_r": 1.0
+        },
+        "label": "HL R"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "fog_r": 1.0
+        },
+        "label": "fog R"
+      }
+    ],
+    "execution_mode": "simulation_only"
+  },
+  {
+    "id": "canned-front-ring-right",
+    "name": "Front Ring Right",
+    "description": "Fog + low + bright + DRL chase around the front (R\u2192L)",
+    "loop": true,
+    "steps": [
+      {
+        "duration_ms": 140,
+        "channels": {
+          "fog_r": 1.0
+        },
+        "label": "fog R"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "headlight_r": 1.0
+        },
+        "label": "HL R"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "high_beam_r": 1.0
+        },
+        "label": "HB R"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "drl_r": 1.0
+        },
+        "label": "DRL R"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "drl_l": 1.0
+        },
+        "label": "DRL L"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "high_beam_l": 1.0
+        },
+        "label": "HB L"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "headlight_l": 1.0
+        },
+        "label": "HL L"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "fog_l": 1.0
+        },
+        "label": "fog L"
+      }
+    ],
+    "execution_mode": "simulation_only"
+  },
+  {
+    "id": "canned-front-ring-lr",
+    "name": "Front Ring L\u2194R",
+    "description": "Full front ring left, then full ring right, repeating",
+    "loop": true,
+    "steps": [
+      {
+        "duration_ms": 140,
+        "channels": {
+          "fog_l": 1.0
+        },
+        "label": "L\u00b7fog L"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "headlight_l": 1.0
+        },
+        "label": "L\u00b7HL L"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "high_beam_l": 1.0
+        },
+        "label": "L\u00b7HB L"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "drl_l": 1.0
+        },
+        "label": "L\u00b7DRL L"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "drl_r": 1.0
+        },
+        "label": "L\u00b7DRL R"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "high_beam_r": 1.0
+        },
+        "label": "L\u00b7HB R"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "headlight_r": 1.0
+        },
+        "label": "L\u00b7HL R"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "fog_r": 1.0
+        },
+        "label": "L\u00b7fog R"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "fog_r": 1.0
+        },
+        "label": "R\u00b7fog R"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "headlight_r": 1.0
+        },
+        "label": "R\u00b7HL R"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "high_beam_r": 1.0
+        },
+        "label": "R\u00b7HB R"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "drl_r": 1.0
+        },
+        "label": "R\u00b7DRL R"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "drl_l": 1.0
+        },
+        "label": "R\u00b7DRL L"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "high_beam_l": 1.0
+        },
+        "label": "R\u00b7HB L"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "headlight_l": 1.0
+        },
+        "label": "R\u00b7HL L"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "fog_l": 1.0
+        },
+        "label": "R\u00b7fog L"
+      }
+    ],
+    "execution_mode": "simulation_only"
+  },
+  {
+    "id": "canned-headlight-turn-ring",
+    "name": "Headlight + Turn Ring",
+    "description": "Low beam \u2192 turn \u2192 high beam around the front (turn sits between low & bright)",
+    "loop": true,
+    "steps": [
+      {
+        "duration_ms": 140,
+        "channels": {
+          "headlight_l": 1.0
+        },
+        "label": "HL L"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "turn_l": 1.0
+        },
+        "label": "turn L"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "high_beam_l": 1.0
+        },
+        "label": "HB L"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "high_beam_r": 1.0
+        },
+        "label": "HB R"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "turn_r": 1.0
+        },
+        "label": "turn R"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "headlight_r": 1.0
+        },
+        "label": "HL R"
+      }
+    ],
+    "execution_mode": "simulation_only"
+  },
+  {
+    "id": "canned-headlight-turn-fog-ring",
+    "name": "Headlight + Turn + Fog/DRL Ring",
+    "description": "Same as Headlight + Turn Ring, with fog and DRL in the chase",
+    "loop": true,
+    "steps": [
+      {
+        "duration_ms": 140,
+        "channels": {
+          "fog_l": 1.0
+        },
+        "label": "fog L"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "headlight_l": 1.0
+        },
+        "label": "HL L"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "turn_l": 1.0
+        },
+        "label": "turn L"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "high_beam_l": 1.0
+        },
+        "label": "HB L"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "drl_l": 1.0
+        },
+        "label": "DRL L"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "drl_r": 1.0
+        },
+        "label": "DRL R"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "high_beam_r": 1.0
+        },
+        "label": "HB R"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "turn_r": 1.0
+        },
+        "label": "turn R"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "headlight_r": 1.0
+        },
+        "label": "HL R"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "fog_r": 1.0
+        },
+        "label": "fog R"
+      }
+    ],
+    "execution_mode": "simulation_only"
+  },
+  {
+    "id": "canned-headlight-turn-full-ring",
+    "name": "Headlight + Turn Full Ring",
+    "description": "Front headlight/turn ring, then rear lamps continue the circle",
+    "loop": true,
+    "steps": [
+      {
+        "duration_ms": 140,
+        "channels": {
+          "headlight_l": 1.0
+        },
+        "label": "F HL L"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "turn_l": 1.0
+        },
+        "label": "F turn L"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "high_beam_l": 1.0
+        },
+        "label": "F HB L"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "high_beam_r": 1.0
+        },
+        "label": "F HB R"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "turn_r": 1.0
+        },
+        "label": "F turn R"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "headlight_r": 1.0
+        },
+        "label": "F HL R"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "park_r": 1.0
+        },
+        "label": "R park R"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "turn_r": 1.0
+        },
+        "label": "R turn R"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "reverse": 1.0
+        },
+        "label": "R reverse"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "backup_camera": 1.0
+        },
+        "label": "R camera"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "brake": 1.0
+        },
+        "label": "R brake"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "turn_l": 1.0
+        },
+        "label": "R turn L"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "park_l": 1.0
+        },
+        "label": "R park L"
+      }
+    ],
+    "execution_mode": "simulation_only"
+  },
+  {
+    "id": "canned-headlight-turn-fog-full-ring",
+    "name": "Headlight + Turn + Fog/DRL Full Ring",
+    "description": "Front fog/HL/turn/HB/DRL ring, then rear lamps continue the circle",
+    "loop": true,
+    "steps": [
+      {
+        "duration_ms": 140,
+        "channels": {
+          "fog_l": 1.0
+        },
+        "label": "F fog L"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "headlight_l": 1.0
+        },
+        "label": "F HL L"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "turn_l": 1.0
+        },
+        "label": "F turn L"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "high_beam_l": 1.0
+        },
+        "label": "F HB L"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "drl_l": 1.0
+        },
+        "label": "F DRL L"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "drl_r": 1.0
+        },
+        "label": "F DRL R"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "high_beam_r": 1.0
+        },
+        "label": "F HB R"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "turn_r": 1.0
+        },
+        "label": "F turn R"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "headlight_r": 1.0
+        },
+        "label": "F HL R"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "fog_r": 1.0
+        },
+        "label": "F fog R"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "park_r": 1.0
+        },
+        "label": "R park R"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "turn_r": 1.0
+        },
+        "label": "R turn R"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "reverse": 1.0
+        },
+        "label": "R reverse"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "backup_camera": 1.0
+        },
+        "label": "R camera"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "brake": 1.0
+        },
+        "label": "R brake"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "fog_rear": 1.0
+        },
+        "label": "R fog"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "turn_l": 1.0
+        },
+        "label": "R turn L"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "park_l": 1.0
+        },
+        "label": "R park L"
+      }
+    ],
+    "execution_mode": "simulation_only"
+  },
+  {
+    "id": "canned-rear-ring-left",
+    "name": "Rear Ring Left",
+    "description": "Rear lamps chase around the tail (L\u2192R via center)",
+    "loop": true,
+    "steps": [
+      {
+        "duration_ms": 140,
+        "channels": {
+          "park_l": 1.0
+        },
+        "label": "park L"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "turn_l": 1.0
+        },
+        "label": "turn L"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "brake": 1.0
+        },
+        "label": "brake"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "backup_camera": 1.0
+        },
+        "label": "camera"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "reverse": 1.0
+        },
+        "label": "reverse"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "fog_rear": 1.0
+        },
+        "label": "fog rear"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "turn_r": 1.0
+        },
+        "label": "turn R"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "park_r": 1.0
+        },
+        "label": "park R"
+      }
+    ],
+    "execution_mode": "simulation_only"
+  },
+  {
+    "id": "canned-rear-ring-right",
+    "name": "Rear Ring Right",
+    "description": "Rear lamps chase around the tail (R\u2192L via center)",
+    "loop": true,
+    "steps": [
+      {
+        "duration_ms": 140,
+        "channels": {
+          "park_r": 1.0
+        },
+        "label": "park R"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "turn_r": 1.0
+        },
+        "label": "turn R"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "fog_rear": 1.0
+        },
+        "label": "fog rear"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "reverse": 1.0
+        },
+        "label": "reverse"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "backup_camera": 1.0
+        },
+        "label": "camera"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "brake": 1.0
+        },
+        "label": "brake"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "turn_l": 1.0
+        },
+        "label": "turn L"
+      },
+      {
+        "duration_ms": 140,
+        "channels": {
+          "park_l": 1.0
+        },
+        "label": "park L"
+      }
+    ],
+    "execution_mode": "simulation_only"
+  }
+]

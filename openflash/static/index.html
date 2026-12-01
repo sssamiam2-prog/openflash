@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f1c2e" />
+  <link rel="manifest" href="/static/manifest.webmanifest" />
+  <title>OpenFlash</title>
+  <link rel="stylesheet" href="/static/css/app.css?v=13" />
+</head>
+<body data-preview="windows">
+  <div class="preview-toolbar" role="toolbar" aria-label="Device preview">
+    <span class="preview-label">Preview</span>
+    <div class="device-pills" id="devicePreview">
+      <button type="button" class="device-pill active" data-preview="windows">Windows</button>
+      <button type="button" class="device-pill" data-preview="tablet">Tablet</button>
+      <button type="button" class="device-pill" data-preview="phone">Phone</button>
+    </div>
+  </div>
+
+  <div class="preview-stage">
+  <div class="preview-frame" id="previewFrame">
+  <div class="app" id="desktopApp">
+    <header class="brand-bar">
+      <div class="brand-mark">
+        <h1 class="brand-name">Open<span>Flash</span></h1>
+        <p class="brand-tag">CAN research &amp; lighting simulation for the bench — read-only on the vehicle by default. <a href="/m" style="color:inherit;font-weight:700">Phone app →</a></p>
+      </div>
+      <div class="safety-chip" id="safetyChip">Read-only armed</div>
+    </header>
+
+    <div class="grid">
+      <aside class="stack">
+        <section class="panel">
+          <div class="panel-h"><h2>Connection</h2><div class="status-line"><span class="dot" id="statusDot"></span><span id="statusText">disconnected</span></div></div>
+          <div class="panel-b">
+            <div class="field">
+              <label for="portSelect">Serial port</label>
+              <select id="portSelect"></select>
+            </div>
+            <div class="row">
+              <div class="field">
+                <label for="baudSelect">Baud</label>
+                <select id="baudSelect">
+                  <option>9600</option>
+                  <option selected>38400</option>
+                  <option>115200</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="busSelect">CAN bus</label>
+                <select id="busSelect">
+                  <option>HS-CAN</option>
+                  <option>MS-CAN</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="adapterSelect">Adapter</label>
+              <select id="adapterSelect">
+                <option value="auto">Auto (VLinker / ELM / mock)</option>
+                <option value="vlinker_fd">Vgate vLinker FD (BT/USB)</option>
+                <option value="elm327">Generic ELM327</option>
+                <option value="mock">Mock / simulation adapter</option>
+              </select>
+            </div>
+            <p class="hint">vLinker FD switches Ford HS/MS-CAN in software (no physical switch). Pair BT 3.0 in Windows first — it shows up as a COM port. Phone UI: <a href="/m">/m</a>.</p>
+            <div class="row" style="margin-top:0.75rem">
+              <button class="btn" id="btnRefreshPorts" type="button">Refresh ports</button>
+              <button class="btn accent" id="btnConnect" type="button">Connect</button>
+            </div>
+            <div class="row" style="margin-top:0.5rem">
+              <button class="btn secondary" id="btnMonitor" type="button" disabled>Start monitor</button>
+              <button class="btn danger" id="btnDisconnect" type="button" disabled>Disconnect</button>
+            </div>
+            <dl class="kv" id="adapterInfo" style="margin-top:1rem"></dl>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-h"><h2>Diagnostics</h2></div>
+          <div class="panel-b">
+            <div class="stat-pills" id="diagPills"></div>
+            <dl class="kv" id="diagKv" style="margin-top:0.75rem"></dl>
+          </div>
+        </section>
+      </aside>
+
+      <main class="stack">
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-view="monitor" type="button">Monitor</button>
+          <button class="tab" data-view="lighting" type="button">Lighting</button>
+          <button class="tab" data-view="vehicle" type="button">Vehicle control</button>
+          <button class="tab" data-view="horn" type="button">Horn / Siren</button>
+          <button class="tab" data-view="recordings" type="button">Recordings</button>
+          <button class="tab" data-view="profiles" type="button">Profiles</button>
+        </div>
+
+        <section class="panel view active" id="view-monitor">
+          <div class="panel-h"><h2>CAN monitor</h2><span class="pill" id="ratePill">0 Hz</span></div>
+          <div class="panel-b">
+            <div class="toolbar">
+              <div class="field" style="flex:2">
+                <label for="searchBox">Search</label>
+                <input id="searchBox" placeholder="ID or data hex…" />
+              </div>
+              <div class="field">
+                <label for="idFilter">IDs (hex, comma)</label>
+                <input id="idFilter" placeholder="7E8, 201" />
+              </div>
+              <button class="btn secondary" id="btnApplyFilter" type="button">Filter</button>
+              <button class="btn secondary" id="btnGroup" type="button">Group by ID</button>
+              <button class="btn secondary" id="btnClearMsg" type="button">Clear</button>
+              <button class="btn" id="btnSimNet" type="button">Start sim network</button>
+            </div>
+            <div class="msg-table-wrap">
+              <table class="msgs">
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>ID</th>
+                    <th>DLC</th>
+                    <th>Data</th>
+                    <th>Bus</th>
+                    <th>Src</th>
+                  </tr>
+                </thead>
+                <tbody id="msgBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel view" id="view-lighting">
+          <div class="panel-h"><h2>Vehicle lighting preview</h2><span class="pill">simulation only</span></div>
+          <div class="panel-b">
+            <div class="banner" id="lightingBanner">Preview mode. Arm <strong>Vehicle control</strong> to push patterns to the truck (after you configure the lighting CAN map). Steering-wheel multi-press can start/stop the bound pattern.</div>
+            <div class="vehicle-select-row">
+              <div class="field">
+                <label for="vehicleSelect">Vehicle profile</label>
+                <select id="vehicleSelect"></select>
+              </div>
+            </div>
+            <div class="color-pills-row">
+              <span class="preview-label">Paint</span>
+              <div class="device-pills" id="vehicleColorPills" role="group" aria-label="Vehicle paint color">
+                <button type="button" class="device-pill active" data-paint="stock">Stock</button>
+                <button type="button" class="device-pill" data-paint="black">Black</button>
+                <button type="button" class="device-pill" data-paint="red">Red</button>
+                <button type="button" class="device-pill" data-paint="blue">Blue</button>
+                <button type="button" class="device-pill" data-paint="white">White</button>
+                <button type="button" class="device-pill" data-paint="silver">Silver</button>
+                <button type="button" class="device-pill" data-paint="grey">Grey</button>
+              </div>
+            </div>
+            <div class="view-switch" id="truckViewSwitch" role="tablist">
+              <button type="button" class="view-chip active" data-truck-view="front">Front</button>
+              <button type="button" class="view-chip" data-truck-view="side">Side</button>
+              <button type="button" class="view-chip" data-truck-view="rear">Rear</button>
+            </div>
+            <div class="calibrate-bar" id="calibrateBar">
+              <button class="btn secondary" id="btnCalibrate" type="button">Calibrate lights</button>
+              <label class="check-inline" for="chkShowMarkers">
+                <input type="checkbox" id="chkShowMarkers" checked />
+                Show pins &amp; labels
+              </label>
+              <div class="calibrate-tools" id="calibrateTools" hidden>
+                <div class="field">
+                  <label for="calChannel">Channel</label>
+                  <select id="calChannel"></select>
+                </div>
+                <div class="field">
+                  <label for="calSize">Bloom size</label>
+                  <input id="calSize" type="range" min="4" max="28" step="0.5" value="12" />
+                </div>
+                <button class="btn accent" id="btnCalSave" type="button">Save layout</button>
+                <button class="btn secondary" id="btnCalDone" type="button">Done</button>
+                <span class="hint" id="calHint">Select a channel, then click the photo (or drag a pin) to place it. Save stores it in this vehicle’s profile.</span>
+              </div>
+            </div>
+            <div class="truck-stage" id="truckStage" data-paint="stock" aria-label="Vehicle lighting preview">
+              <img class="truck-photo" id="truckPhoto" src="/static/img/vehicles/ford_f150_2019/front.jpg" alt="Vehicle front view" />
+              <div class="light-layer" id="lightLayer" aria-hidden="true"></div>
+              <div class="cal-layer" id="calLayer" hidden aria-hidden="true"></div>
+              <div class="pattern-hud">
+                <strong id="patternHudName">Idle</strong>
+                <span id="patternHudStep">Pick a canned pattern to preview the flash</span>
+              </div>
+            </div>
+            <div class="channels" id="channelPads"></div>
+            <div class="row" style="margin-top:0.85rem">
+              <button class="btn secondary" id="btnLightsOff" type="button">All off</button>
+              <button class="btn danger" id="btnStopPattern" type="button">Stop pattern</button>
+            </div>
+            <h3 style="margin:1.1rem 0 0.5rem;font-size:0.95rem;">Flash patterns</h3>
+            <div class="pattern-list" id="patternList"></div>
+            <div class="editor" style="margin-top:1rem">
+              <div class="row">
+                <div class="field">
+                  <label for="patternName">New pattern name</label>
+                  <input id="patternName" placeholder="Custom flash" />
+                </div>
+                <div class="field">
+                  <label for="patternSteps">Steps JSON</label>
+                  <input id="patternSteps" value='[{"duration_ms":200,"channels":{"headlight_l":1},"label":"L"},{"duration_ms":200,"channels":{"headlight_r":1},"label":"R"}]' />
+                </div>
+              </div>
+              <button class="btn accent" id="btnSavePattern" type="button">Save pattern (simulation only)</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel view" id="view-vehicle">
+          <div class="panel-h"><h2>Vehicle lighting control</h2><span class="pill" id="vehicleArmPill">disarmed</span></div>
+          <div class="panel-b">
+            <div class="banner">
+              Default is simulation. To run patterns on the F-150: connect vLinker → monitor MS-CAN →
+              <strong>learn</strong> a steering-wheel button → bind a lighting pattern → fill
+              <code>config/f150_2019_lighting_map.json</code> with captured lighting frames → arm TX.
+              You are responsible for local laws on flashing lights.
+            </div>
+            <div class="stat-pills" id="vehiclePills" style="margin-bottom:0.75rem"></div>
+            <div class="field">
+              <label><input type="checkbox" id="ackRisk" /> I understand this will transmit CAN frames to my vehicle</label>
+            </div>
+            <div class="field">
+              <label><input type="checkbox" id="ackLegal" /> I accept legal responsibility for how lighting is used</label>
+            </div>
+            <div class="row">
+              <button class="btn accent" id="btnVehicleArm" type="button">Arm lighting TX</button>
+              <button class="btn danger" id="btnVehicleDisarm" type="button">Disarm</button>
+            </div>
+            <h3 style="margin:1.1rem 0 0.5rem;font-size:0.95rem;">Steering-wheel gesture</h3>
+            <div class="row">
+              <div class="field">
+                <label for="pressCount">Presses to toggle</label>
+                <input id="pressCount" type="number" min="1" max="10" value="3" />
+              </div>
+              <div class="field">
+                <label for="pressWindow">Window (ms)</label>
+                <input id="pressWindow" type="number" min="300" max="10000" value="2500" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="boundPattern">Bound lighting pattern</label>
+              <select id="boundPattern"></select>
+            </div>
+            <div class="row">
+              <button class="btn secondary" id="btnLearnStart" type="button">Learn button</button>
+              <button class="btn secondary" id="btnLearnSave" type="button">Save learned</button>
+              <button class="btn" id="btnSaveGesture" type="button">Save gesture</button>
+            </div>
+            <p class="hint" id="gestureHint">Connect + Start monitor, then Learn and press the wheel button.</p>
+            <h3 style="margin:1.1rem 0 0.5rem;font-size:0.95rem;">Lighting CAN map</h3>
+            <p class="hint" id="mapHint">Configured channels: 0 — edit config/f150_2019_lighting_map.json</p>
+          </div>
+        </section>
+
+        <section class="panel view" id="view-horn">
+          <div class="panel-h"><h2>Horn / siren simulation</h2><span class="pill">audio sim only</span></div>
+          <div class="panel-b">
+            <div class="banner">Horn and siren patterns are <strong>browser audio simulation only</strong>. They never command the truck horn or send CAN. Use headphones if needed — keep volume modest.</div>
+            <div class="horn-meter">
+              <div class="horn-meter-bar"><span id="hornLevelBar"></span></div>
+              <div class="stat-pills">
+                <span class="pill" id="hornFreqPill">0 Hz</span>
+                <span class="pill" id="hornPatternPill">Idle</span>
+                <span class="pill" id="hornWavePill">—</span>
+              </div>
+            </div>
+            <div class="row" style="margin-top:0.75rem">
+              <button class="btn accent" id="btnHonk" type="button">Honk</button>
+              <button class="btn secondary" id="btnHornMute" type="button">Mute audio</button>
+              <button class="btn danger" id="btnHornStop" type="button">Stop</button>
+            </div>
+            <h3 style="margin:1.1rem 0 0.5rem;font-size:0.95rem;">Siren &amp; horn patterns</h3>
+            <div class="pattern-list" id="hornPatternList"></div>
+          </div>
+        </section>
+
+        <section class="panel view" id="view-recordings">
+          <div class="panel-h"><h2>Recordings</h2></div>
+          <div class="panel-b">
+            <div class="row">
+              <button class="btn accent" id="btnRecStart" type="button">Start recording</button>
+              <button class="btn danger" id="btnRecStop" type="button">Stop &amp; save</button>
+              <button class="btn secondary" id="btnRecRefresh" type="button">Refresh</button>
+            </div>
+            <p class="hint" id="recStatus">Idle</p>
+            <div id="recList" style="margin-top:0.75rem"></div>
+            <h3 style="margin:1.1rem 0 0.5rem;font-size:0.95rem;">Compare sessions</h3>
+            <div class="compare-grid">
+              <div class="field">
+                <label for="cmpA">Recording A</label>
+                <select id="cmpA"></select>
+              </div>
+              <div class="field">
+                <label for="cmpB">Recording B</label>
+                <select id="cmpB"></select>
+              </div>
+            </div>
+            <button class="btn" id="btnCompare" type="button">Compare</button>
+            <pre id="cmpOut" style="margin-top:0.75rem;background:#0f1c2e;color:#d7e2ec;padding:0.85rem;border-radius:10px;overflow:auto;max-height:280px;font-family:var(--font-mono);font-size:0.75rem;"></pre>
+          </div>
+        </section>
+
+        <section class="panel view" id="view-profiles">
+          <div class="panel-h"><h2>Configuration profiles</h2></div>
+          <div class="panel-b">
+            <div id="profileList"></div>
+            <div class="row" style="margin-top:0.85rem">
+              <div class="field">
+                <label for="profileName">Save current as</label>
+                <input id="profileName" placeholder="garage_readonly" />
+              </div>
+              <button class="btn accent" id="btnSaveProfile" type="button">Save profile</button>
+            </div>
+            <p class="hint">Profiles always force read-only vehicle communication and simulation-only lighting.</p>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="phone-stage" id="phoneStage" hidden>
+    <div class="phone-bezel">
+      <div class="phone-notch" aria-hidden="true"></div>
+      <iframe class="phone-iframe" id="phonePreview" title="OpenFlash phone preview" src="/m"></iframe>
+    </div>
+    <p class="preview-hint">Phone preview uses the mobile UI at <code>/m</code>. Interactions here talk to the same local OpenFlash server.</p>
+  </div>
+  </div>
+  </div>
+
+  <script src="/static/js/truck-views.js?v=13"></script>
+  <script src="/static/js/horn-audio.js?v=13"></script>
+  <script src="/static/js/app.js?v=13"></script>
+</body>
+</html>

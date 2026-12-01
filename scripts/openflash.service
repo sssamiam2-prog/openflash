@@ -1,0 +1,15 @@
+[Unit]
+Description=OpenFlash CAN research platform
+After=network.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/OpenFlash
+ExecStart=/home/pi/OpenFlash/.venv/bin/python -m openflash --host 0.0.0.0 --port 8080
+Restart=on-failure
+RestartSec=3
+Environment=OPENFLASH_DEFAULT_MODE=read_only
+
+[Install]
+WantedBy=multi-user.target

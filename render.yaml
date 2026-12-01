@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: openflash
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: OPENFLASH_ACCESS_USERNAME
+        value: openflash
+      - key: OPENFLASH_ACCESS_PASSWORD
+        value: "1041"

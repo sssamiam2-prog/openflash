@@ -1,0 +1,354 @@
+{
+  "id": "ford_taurus_police",
+  "name": "Ford Taurus Police Interceptor",
+  "make": "Ford",
+  "model": "Taurus Police Interceptor",
+  "years": "2013-2019",
+  "body": "police_sedan",
+  "preferred_bus": "MS-CAN",
+  "images": {
+    "front": "/static/img/vehicles/ford_taurus_police/front.jpg",
+    "side": "/static/img/vehicles/ford_taurus_police/side.jpg",
+    "rear": "/static/img/vehicles/ford_taurus_police/rear.jpg"
+  },
+  "channels": [
+    "headlight_l",
+    "headlight_r",
+    "high_beam_l",
+    "high_beam_r",
+    "turn_l",
+    "turn_r",
+    "lightbar",
+    "fog_l",
+    "fog_r",
+    "brake",
+    "reverse",
+    "backup_camera",
+    "drl_l",
+    "drl_r",
+    "park_l",
+    "park_r",
+    "side_marker_l",
+    "side_marker_r"
+  ],
+  "light_map": {
+    "front": {
+      "headlight_l": {
+        "x": 85.5,
+        "y": 48.5,
+        "s": 11,
+        "c": "#fff4c2",
+        "shape": "burst"
+      },
+      "headlight_r": {
+        "x": 14.5,
+        "y": 48.5,
+        "s": 11,
+        "c": "#fff4c2",
+        "shape": "burst"
+      },
+      "high_beam_l": {
+        "x": 84.0,
+        "y": 47.5,
+        "s": 13,
+        "c": "#ffffff",
+        "shape": "burst"
+      },
+      "high_beam_r": {
+        "x": 16.0,
+        "y": 47.5,
+        "s": 13,
+        "c": "#ffffff",
+        "shape": "burst"
+      },
+      "drl_l": {
+        "x": 78.0,
+        "y": 46.0,
+        "w": 14,
+        "h": 5,
+        "c": "#e8f2ff",
+        "shape": "arc"
+      },
+      "drl_r": {
+        "x": 22.0,
+        "y": 46.0,
+        "w": 14,
+        "h": 5,
+        "c": "#e8f2ff",
+        "shape": "arc"
+      },
+      "turn_l": {
+        "x": 88.0,
+        "y": 50.0,
+        "s": 8,
+        "c": "#ff9a1a",
+        "shape": "burst"
+      },
+      "turn_r": {
+        "x": 12.0,
+        "y": 50.0,
+        "s": 8,
+        "c": "#ff9a1a",
+        "shape": "burst"
+      },
+      "park_l": {
+        "x": 84.5,
+        "y": 49.0,
+        "s": 6.5,
+        "c": "#ffc14d",
+        "shape": "burst"
+      },
+      "park_r": {
+        "x": 15.5,
+        "y": 49.0,
+        "s": 6.5,
+        "c": "#ffc14d",
+        "shape": "burst"
+      },
+      "side_marker_l": {
+        "x": 83.0,
+        "y": 35.5,
+        "s": 5,
+        "c": "#ff9a1a",
+        "shape": "burst"
+      },
+      "side_marker_r": {
+        "x": 17.0,
+        "y": 35.5,
+        "s": 5,
+        "c": "#ff9a1a",
+        "shape": "burst"
+      },
+      "fog_l": {
+        "x": 18.0,
+        "y": 66.0,
+        "s": 6.5,
+        "c": "#ffe08a",
+        "shape": "burst"
+      },
+      "fog_r": {
+        "x": 82.0,
+        "y": 66.0,
+        "s": 6.5,
+        "c": "#ffe08a",
+        "shape": "burst"
+      },
+      "lightbar": {
+        "x": 50,
+        "y": 18,
+        "w": 28,
+        "h": 5,
+        "c": "#6ec8ff",
+        "shape": "streak"
+      }
+    },
+    "side": {
+      "headlight_l": {
+        "x": 12.5,
+        "y": 55.0,
+        "s": 8.5,
+        "c": "#fff4c2",
+        "shape": "burst"
+      },
+      "high_beam_l": {
+        "x": 12.0,
+        "y": 54.0,
+        "s": 10,
+        "c": "#ffffff",
+        "shape": "burst"
+      },
+      "drl_l": {
+        "x": 13.5,
+        "y": 52.5,
+        "w": 5,
+        "h": 5.5,
+        "c": "#e8f2ff",
+        "shape": "arc"
+      },
+      "turn_l": {
+        "x": 14.0,
+        "y": 56.5,
+        "s": 6.5,
+        "c": "#ff9a1a",
+        "shape": "burst"
+      },
+      "park_l": {
+        "x": 13.0,
+        "y": 55.5,
+        "s": 5,
+        "c": "#ffc14d",
+        "shape": "burst"
+      },
+      "side_marker_l": {
+        "x": 35.0,
+        "y": 45.0,
+        "s": 5,
+        "c": "#ff9a1a",
+        "shape": "burst"
+      },
+      "brake": {
+        "x": 88.0,
+        "y": 48.0,
+        "s": 9,
+        "c": "#ff2a2a",
+        "shape": "burst"
+      },
+      "reverse": {
+        "x": 89.0,
+        "y": 51.0,
+        "s": 6.5,
+        "c": "#f5f8ff",
+        "shape": "burst"
+      },
+      "turn_r": {
+        "x": 88.5,
+        "y": 50.0,
+        "s": 6.5,
+        "c": "#ff9a1a",
+        "shape": "burst"
+      },
+      "backup_camera": {
+        "x": 86.5,
+        "y": 42.0,
+        "s": 5.5,
+        "c": "#dce9ff",
+        "shape": "burst"
+      },
+      "park_r": {
+        "x": 88.0,
+        "y": 49.0,
+        "s": 5,
+        "c": "#ffc14d",
+        "shape": "burst"
+      },
+      "fog_l": {
+        "x": 16.5,
+        "y": 68.0,
+        "s": 5.5,
+        "c": "#ffe08a",
+        "shape": "burst"
+      },
+      "lightbar": {
+        "x": 48,
+        "y": 22,
+        "w": 18,
+        "h": 4,
+        "c": "#6ec8ff",
+        "shape": "streak"
+      }
+    },
+    "rear": {
+      "brake": {
+        "x": 50.0,
+        "y": 30.0,
+        "w": 20,
+        "h": 4.5,
+        "c": "#ff2a2a",
+        "shape": "streak"
+      },
+      "turn_l": {
+        "x": 78.0,
+        "y": 48.0,
+        "s": 10,
+        "c": "#ff9a1a",
+        "shape": "burst"
+      },
+      "turn_r": {
+        "x": 22.0,
+        "y": 48.0,
+        "s": 10,
+        "c": "#ff9a1a",
+        "shape": "burst"
+      },
+      "park_l": {
+        "x": 76.5,
+        "y": 46.0,
+        "s": 9.5,
+        "c": "#ff3b30",
+        "shape": "burst"
+      },
+      "park_r": {
+        "x": 23.5,
+        "y": 46.0,
+        "s": 9.5,
+        "c": "#ff3b30",
+        "shape": "burst"
+      },
+      "reverse": {
+        "x": 50.0,
+        "y": 50.0,
+        "w": 18,
+        "h": 5.5,
+        "c": "#f5f8ff",
+        "shape": "burst"
+      },
+      "backup_camera": {
+        "x": 50.0,
+        "y": 40.0,
+        "s": 7,
+        "c": "#dce9ff",
+        "shape": "burst"
+      },
+      "side_marker_l": {
+        "x": 90.0,
+        "y": 49.0,
+        "s": 5,
+        "c": "#ff9a1a",
+        "shape": "burst"
+      },
+      "side_marker_r": {
+        "x": 10.0,
+        "y": 49.0,
+        "s": 5,
+        "c": "#ff9a1a",
+        "shape": "burst"
+      },
+      "lightbar": {
+        "x": 50,
+        "y": 16,
+        "w": 26,
+        "h": 5,
+        "c": "#ff4d4d",
+        "shape": "streak"
+      }
+    }
+  },
+  "extras": {
+    "front": [],
+    "side": [],
+    "rear": [
+      {
+        "id": "tail_l",
+        "channel": "brake",
+        "x": 78.0,
+        "y": 47.0,
+        "s": 11,
+        "c": "#ff2a2a"
+      },
+      {
+        "id": "tail_r",
+        "channel": "brake",
+        "x": 22.0,
+        "y": 47.0,
+        "s": 11,
+        "c": "#ff2a2a"
+      },
+      {
+        "id": "rev_l",
+        "channel": "reverse",
+        "x": 62.0,
+        "y": 50.0,
+        "s": 7,
+        "c": "#f5f8ff"
+      },
+      {
+        "id": "rev_r",
+        "channel": "reverse",
+        "x": 38.0,
+        "y": 50.0,
+        "s": 7,
+        "c": "#f5f8ff"
+      }
+    ]
+  }
+}

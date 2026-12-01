@@ -1,0 +1,49 @@
+{
+  "name": "default",
+  "description": "Safe read-only defaults for OpenFlash",
+  "version": 1,
+  "connection": {
+    "adapter": "auto",
+    "port": null,
+    "baud_rate": 38400,
+    "can_bus": "HS-CAN",
+    "protocol": "auto",
+    "read_only": true,
+    "verify_before_connect": true
+  },
+  "monitor": {
+    "buffer_size": 5000,
+    "auto_scroll": true,
+    "group_by_id": false,
+    "filters": {
+      "ids": [],
+      "id_mask": null,
+      "search": ""
+    }
+  },
+  "recording": {
+    "auto_start": false,
+    "max_messages": 100000,
+    "export_format": "json"
+  },
+  "simulation": {
+    "enabled": true,
+    "vehicle": "2019_f150_lariat",
+    "tick_ms": 50,
+    "lighting_isolated": true
+  },
+  "lighting": {
+    "mode": "simulation_only",
+    "patterns": []
+  },
+  "ui": {
+    "theme": "dark-industrial",
+    "refresh_ms": 100
+  },
+  "safety": {
+    "allow_vehicle_tx": false,
+    "allow_module_config": false,
+    "allow_gateway_bypass": false,
+    "require_bench_for_tx": true
+  }
+}

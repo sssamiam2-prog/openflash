@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f1c2e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="OpenFlash" />
+  <link rel="manifest" href="/static/manifest.webmanifest" />
+  <link rel="stylesheet" href="/static/css/mobile.css" />
+  <title>OpenFlash Phone</title>
+</head>
+<body>
+  <div class="m-app">
+    <header class="m-brand">
+      <div>
+        <h1>Open<span>Flash</span></h1>
+        <p>Phone control · vLinker FD via host</p>
+      </div>
+      <div class="chip">Read-only</div>
+    </header>
+
+    <div class="banner" id="btBanner">
+      Vgate vLinker FD BT 3.0 uses <strong>Classic Bluetooth</strong> (SPP). Pair it to this Windows PC or Raspberry Pi, then use this phone page over Wi‑Fi. Browsers cannot open BT 3.0 SPP directly.
+    </div>
+
+    <section class="view active" id="view-link">
+      <div class="card">
+        <h2>Host link</h2>
+        <div class="status"><span class="dot" id="statusDot"></span><span id="statusText">checking…</span></div>
+        <div class="pills" id="hostPills"></div>
+        <p class="hint" id="hostHint">OpenFlash host must be running on the same Wi‑Fi. Pair the vLinker in Windows Bluetooth settings so a COM port appears.</p>
+      </div>
+
+      <div class="card">
+        <h2>Adapter</h2>
+        <label for="portSelect">Serial / Bluetooth COM</label>
+        <select id="portSelect"></select>
+        <div class="row">
+          <div>
+            <label for="busSelect">CAN bus</label>
+            <select id="busSelect">
+              <option>HS-CAN</option>
+              <option>MS-CAN</option>
+            </select>
+          </div>
+          <div>
+            <label for="baudSelect">Baud</label>
+            <select id="baudSelect">
+              <option>38400</option>
+              <option selected>115200</option>
+              <option>230400</option>
+            </select>
+          </div>
+        </div>
+        <label for="adapterSelect">Driver</label>
+        <select id="adapterSelect">
+          <option value="vlinker_fd" selected>Vgate vLinker FD</option>
+          <option value="auto">Auto</option>
+          <option value="elm327">Generic ELM327 USB</option>
+          <option value="mock">Mock (no hardware)</option>
+        </select>
+        <div class="row" style="margin-top:0.35rem">
+          <button class="btn secondary" id="btnRefresh" type="button">Refresh</button>
+          <button class="btn accent" id="btnConnect" type="button">Connect</button>
+        </div>
+        <div class="row" style="margin-top:0.4rem">
+          <button class="btn secondary" id="btnMonitor" type="button" disabled>Monitor</button>
+          <button class="btn danger" id="btnDisconnect" type="button" disabled>Disconnect</button>
+        </div>
+        <p class="hint">MS-CAN is switched in software on vLinker FD — no physical HS/MS switch required.</p>
+      </div>
+    </section>
+
+    <section class="view" id="view-monitor">
+      <div class="card">
+        <h2>Live CAN</h2>
+        <div class="pills" style="margin-bottom:0.55rem">
+          <span class="pill" id="ratePill">0 Hz</span>
+          <span class="pill" id="totalPill">0 msgs</span>
+        </div>
+        <div class="row" style="margin-bottom:0.5rem">
+          <button class="btn secondary" id="btnSim" type="button">Sim network</button>
+          <button class="btn secondary" id="btnClear" type="button">Clear</button>
+        </div>
+        <div class="msg-box" id="msgBox"></div>
+      </div>
+    </section>
+
+    <section class="view" id="view-lights">
+      <div class="card">
+        <h2>Lighting sim</h2>
+        <p class="hint" style="margin-top:0;margin-bottom:0.55rem">Preview here. Use desktop <em>Vehicle control</em> to arm TX + learn steering-wheel presses.</p>
+        <div class="vehicle-select-row">
+          <select id="mVehicleSelect" aria-label="Vehicle profile"></select>
+        </div>
+        <div class="row" id="mViewSwitch" style="margin-bottom:0.45rem">
+          <button type="button" class="btn secondary" data-truck-view="front">Front</button>
+          <button type="button" class="btn secondary" data-truck-view="side">Side</button>
+          <button type="button" class="btn secondary" data-truck-view="rear">Rear</button>
+        </div>
+        <div class="truck truck-stage-m" id="mobileTruckStage">
+          <img class="truck-photo" id="mTruckPhoto" src="/static/img/vehicles/ford_f150_2019/front.jpg" alt="Vehicle front" />
+          <div class="light-layer" id="mLightLayer"></div>
+          <div class="pattern-hud">
+            <strong id="mHudName">Idle</strong>
+            <span id="mHudStep">Play a pattern to preview</span>
+          </div>
+        </div>
+        <div class="patterns" id="patternList" style="margin-top:0.65rem"></div>
+        <div class="row" style="margin-top:0.55rem">
+          <button class="btn secondary" id="btnLightsOff" type="button">All off</button>
+          <button class="btn danger" id="btnStopPat" type="button">Stop</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-horn">
+      <div class="card">
+        <h2>Horn / siren</h2>
+        <p class="hint" style="margin-top:0">Browser audio simulation only — never controls the truck horn.</p>
+        <div class="pills" style="margin:0.55rem 0">
+          <span class="pill" id="mHornFreq">0 Hz</span>
+          <span class="pill" id="mHornName">Idle</span>
+        </div>
+        <div class="row">
+          <button class="btn accent" id="mBtnHonk" type="button">Honk</button>
+          <button class="btn danger" id="mBtnHornStop" type="button">Stop</button>
+        </div>
+        <div class="patterns" id="mHornPatterns" style="margin-top:0.65rem"></div>
+      </div>
+      <div class="card">
+        <a class="btn secondary" href="/" style="display:block;text-align:center;text-decoration:none">Full desktop UI</a>
+      </div>
+    </section>
+  </div>
+
+  <nav class="nav" aria-label="Primary">
+    <button type="button" class="active" data-view="link">Link</button>
+    <button type="button" data-view="monitor">Monitor</button>
+    <button type="button" data-view="lights">Lights</button>
+    <button type="button" data-view="horn">Horn</button>
+  </nav>
+
+  <script src="/static/js/truck-views.js?v=7"></script>
+  <script src="/static/js/horn-audio.js?v=7"></script>
+  <script src="/static/js/mobile.js?v=7"></script>
+</body>
+</html>
