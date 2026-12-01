@@ -570,14 +570,6 @@ table.msgs tr:hover td { background: rgba(230, 161, 0, 0.08); }
   flex: 1 1 220px;
   margin: 0;
 }
-.color-pills-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.45rem;
-  margin-bottom: 0.65rem;
-}
-body[data-preview="tablet"] .color-pills-row .device-pill { font-size: 0.75rem; padding: 0.32rem 0.65rem; }
 /* Soft light bursts (not flat rectangles) */
 .light-hot {
   position: absolute;

@@ -33,12 +33,9 @@ Open **http://127.0.0.1:8080** (desktop) or **http://127.0.0.1:8080/m** (phone P
 
 ### Access password
 
-The UI is HTTP Basic Auth protected by default:
+OpenFlash shows a simple unlock page. Password: `1041`
 
-- Username: `openflash`
-- Password: `1041`
-
-Override with `OPENFLASH_ACCESS_USERNAME` / `OPENFLASH_ACCESS_PASSWORD`, or set the password empty to disable the gate locally.
+Override with `OPENFLASH_ACCESS_PASSWORD`, or set it empty to disable the gate locally.
 
 ### Deploy (Render)
 

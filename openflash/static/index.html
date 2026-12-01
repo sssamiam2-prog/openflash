@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0f1c2e" />
   <link rel="manifest" href="/static/manifest.webmanifest" />
   <title>OpenFlash</title>
-  <link rel="stylesheet" href="/static/css/app.css?v=13" />
+  <link rel="stylesheet" href="/static/css/app.css?v=14" />
 </head>
 <body data-preview="windows">
   <div class="preview-toolbar" role="toolbar" aria-label="Device preview">
@@ -141,18 +141,6 @@
                 <select id="vehicleSelect"></select>
               </div>
             </div>
-            <div class="color-pills-row">
-              <span class="preview-label">Paint</span>
-              <div class="device-pills" id="vehicleColorPills" role="group" aria-label="Vehicle paint color">
-                <button type="button" class="device-pill active" data-paint="stock">Stock</button>
-                <button type="button" class="device-pill" data-paint="black">Black</button>
-                <button type="button" class="device-pill" data-paint="red">Red</button>
-                <button type="button" class="device-pill" data-paint="blue">Blue</button>
-                <button type="button" class="device-pill" data-paint="white">White</button>
-                <button type="button" class="device-pill" data-paint="silver">Silver</button>
-                <button type="button" class="device-pill" data-paint="grey">Grey</button>
-              </div>
-            </div>
             <div class="view-switch" id="truckViewSwitch" role="tablist">
               <button type="button" class="view-chip active" data-truck-view="front">Front</button>
               <button type="button" class="view-chip" data-truck-view="side">Side</button>
@@ -178,7 +166,7 @@
                 <span class="hint" id="calHint">Select a channel, then click the photo (or drag a pin) to place it. Save stores it in this vehicle’s profile.</span>
               </div>
             </div>
-            <div class="truck-stage" id="truckStage" data-paint="stock" aria-label="Vehicle lighting preview">
+            <div class="truck-stage" id="truckStage" aria-label="Vehicle lighting preview">
               <img class="truck-photo" id="truckPhoto" src="/static/img/vehicles/ford_f150_2019/front.jpg" alt="Vehicle front view" />
               <div class="light-layer" id="lightLayer" aria-hidden="true"></div>
               <div class="cal-layer" id="calLayer" hidden aria-hidden="true"></div>
@@ -332,8 +320,8 @@
   </div>
   </div>
 
-  <script src="/static/js/truck-views.js?v=13"></script>
-  <script src="/static/js/horn-audio.js?v=13"></script>
-  <script src="/static/js/app.js?v=13"></script>
+  <script src="/static/js/truck-views.js?v=14"></script>
+  <script src="/static/js/horn-audio.js?v=14"></script>
+  <script src="/static/js/app.js?v=14"></script>
 </body>
 </html>

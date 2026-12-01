@@ -23,8 +23,8 @@ class Settings(BaseSettings):
     port: int = 8080
     debug: bool = False
 
-    # Gate the whole UI / API. Leave password empty only for local unlocked use.
-    access_username: str = "openflash"
+    # Gate the whole UI / API with a password-only login page.
+    # Leave empty to disable the gate locally.
     access_password: str = "1041"
 
     # Safety — hard defaults; cannot be overridden to enable TX via env alone

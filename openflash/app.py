@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
-import base64
+import hashlib
 import logging
 import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
+from urllib.parse import quote
 
-from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi import FastAPI, Form, Request
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from openflash import __version__
@@ -22,6 +23,7 @@ from openflash.logging_config import setup_logging
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 logger = logging.getLogger("openflash.app")
+ACCESS_COOKIE = "openflash_access"
 
 
 @asynccontextmanager
@@ -50,29 +52,71 @@ async def lifespan(app: FastAPI):
     logger.info("OpenFlash shut down")
 
 
+def _password_enabled() -> bool:
+    return bool((settings.access_password or "").strip())
+
+
+def _access_token() -> str:
+    raw = f"openflash-access:{settings.access_password}".encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()
+
+
 def _authorized(request: Request) -> bool:
-    expected = (settings.access_password or "").strip()
-    if not expected:
+    if not _password_enabled():
         return True
-    username = (settings.access_username or "openflash").strip() or "openflash"
-    header = request.headers.get("Authorization") or ""
-    if not header.startswith("Basic "):
-        return False
-    try:
-        raw = base64.b64decode(header[6:].strip()).decode("utf-8")
-        user, _, password = raw.partition(":")
-    except Exception:
-        return False
-    return secrets.compare_digest(user, username) and secrets.compare_digest(password, expected)
+    cookie = request.cookies.get(ACCESS_COOKIE) or ""
+    return secrets.compare_digest(cookie, _access_token())
 
 
-def _unauthorized() -> Response:
-    return Response(
-        content="Authentication required",
-        status_code=401,
-        headers={"WWW-Authenticate": 'Basic realm="OpenFlash"'},
-        media_type="text/plain",
-    )
+def _login_page(error: str = "", next_path: str = "/") -> str:
+    err = f'<p class="err">{error}</p>' if error else ""
+    nxt = quote(next_path or "/", safe="/?=&")
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OpenFlash — Enter password</title>
+  <style>
+    :root {{ color-scheme: dark; }}
+    body {{
+      margin: 0; min-height: 100vh; display: grid; place-items: center;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: radial-gradient(1200px 600px at 20% 0%, #243246, #0f1620 55%);
+      color: #e8eef7;
+    }}
+    form {{
+      width: min(360px, 92vw); padding: 1.4rem 1.35rem 1.5rem;
+      border: 1px solid #334155; border-radius: 14px; background: #152033cc;
+      box-shadow: 0 18px 50px rgba(0,0,0,.35);
+    }}
+    h1 {{ margin: 0 0 .35rem; font-size: 1.35rem; letter-spacing: .02em; }}
+    p {{ margin: 0 0 1rem; color: #9fb0c5; font-size: .92rem; }}
+    label {{ display: block; font-size: .8rem; color: #b7c6d6; margin-bottom: .35rem; }}
+    input {{
+      width: 100%; box-sizing: border-box; border-radius: 10px; border: 1px solid #405066;
+      background: #0f1724; color: #fff; padding: .7rem .8rem; font-size: 1rem;
+    }}
+    button {{
+      margin-top: .9rem; width: 100%; border: 0; border-radius: 10px; padding: .75rem;
+      background: #3b82f6; color: white; font-weight: 650; font-size: .95rem; cursor: pointer;
+    }}
+    button:hover {{ background: #2563eb; }}
+    .err {{ color: #ff8e8e; margin: 0 0 .8rem; }}
+  </style>
+</head>
+<body>
+  <form method="post" action="/login">
+    <h1>OpenFlash</h1>
+    <p>Enter the access password to continue.</p>
+    {err}
+    <input type="hidden" name="next" value="{nxt}" />
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" autofocus required />
+    <button type="submit">Unlock</button>
+  </form>
+</body>
+</html>"""
 
 
 def create_app() -> FastAPI:
@@ -88,15 +132,57 @@ def create_app() -> FastAPI:
 
     @app.middleware("http")
     async def access_gate(request: Request, call_next):
-        if request.url.path == "/healthz":
+        path = request.url.path
+        if path in {"/healthz", "/login"} or path.startswith("/login?"):
             return await call_next(request)
-        if not _authorized(request):
-            return _unauthorized()
-        return await call_next(request)
+        if _authorized(request):
+            return await call_next(request)
+
+        # Browser pages → password form; API/WS callers → 401 JSON
+        accept = (request.headers.get("accept") or "").lower()
+        wants_html = "text/html" in accept or path in {"/", "/m"} or path.endswith(".html")
+        if wants_html and request.method in {"GET", "HEAD"}:
+            nxt = path
+            if request.url.query:
+                nxt = f"{path}?{request.url.query}"
+            return RedirectResponse(url=f"/login?next={quote(nxt, safe='/?=&')}", status_code=303)
+        return JSONResponse({"detail": "Authentication required"}, status_code=401)
 
     @app.get("/healthz", include_in_schema=False)
     async def healthz():
         return JSONResponse({"ok": True})
+
+    @app.get("/login", include_in_schema=False)
+    async def login_get(request: Request, next: str = "/"):
+        if _authorized(request):
+            return RedirectResponse(next or "/", status_code=303)
+        return HTMLResponse(_login_page(next_path=next or "/"))
+
+    @app.post("/login", include_in_schema=False)
+    async def login_post(
+        password: str = Form(...),
+        next: str = Form("/"),
+    ):
+        expected = (settings.access_password or "").strip()
+        if expected and secrets.compare_digest(password, expected):
+            dest = next if next.startswith("/") else "/"
+            resp = RedirectResponse(url=dest, status_code=303)
+            resp.set_cookie(
+                ACCESS_COOKIE,
+                _access_token(),
+                httponly=True,
+                samesite="lax",
+                max_age=60 * 60 * 24 * 30,
+                path="/",
+            )
+            return resp
+        return HTMLResponse(_login_page(error="Wrong password.", next_path=next or "/"), status_code=401)
+
+    @app.post("/logout", include_in_schema=False)
+    async def logout():
+        resp = RedirectResponse(url="/login", status_code=303)
+        resp.delete_cookie(ACCESS_COOKIE, path="/")
+        return resp
 
     app.include_router(api_router)
     app.include_router(ws_router)

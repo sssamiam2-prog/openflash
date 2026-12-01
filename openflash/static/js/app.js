@@ -15,7 +15,6 @@
     calChannel: "headlight_l",
     calDirty: false,
     showMarkers: true,
-    paint: "stock",
   };
 
   let CHANNELS = [
@@ -116,12 +115,6 @@
     if (state.calibrating) previewCalChannel();
   }
 
-  function paintImageUrl(stockUrl, paint) {
-    if (!stockUrl) return stockUrl;
-    if (!paint || paint === "stock") return stockUrl;
-    return stockUrl.replace(/(\.[a-zA-Z0-9]+)$/, `_${paint}$1`);
-  }
-
   function setTruckView(viewName) {
     const views = window.OpenFlashTruckViews;
     if (!views || !views.images[viewName]) return;
@@ -129,21 +122,11 @@
     const stage = $("#truckStage");
     if (stage) {
       stage.dataset.view = viewName;
-      stage.dataset.paint = state.paint || "stock";
       stage.setAttribute("aria-label", `${state.vehicleName} lighting preview`);
     }
     const photo = $("#truckPhoto");
     if (photo) {
-      const stock = views.images[viewName];
-      const painted = paintImageUrl(stock, state.paint);
-      photo.dataset.fallback = "0";
-      photo.onerror = () => {
-        if (photo.dataset.fallback === "0" && painted !== stock) {
-          photo.dataset.fallback = "1";
-          photo.src = stock;
-        }
-      };
-      photo.src = painted;
+      photo.src = views.images[viewName];
       photo.alt = `${state.vehicleName} ${viewName} view`;
       photo.addEventListener("load", syncLightBounds, { once: true });
     }
@@ -1091,31 +1074,6 @@
     let saved = "windows";
     try { saved = localStorage.getItem("openflash.preview") || "windows"; } catch {}
     setDevicePreview(saved);
-  }
-
-  // Vehicle paint: swap to body-recolored preview images (not a full-frame mask)
-  const PAINT_COLORS = ["stock", "black", "red", "blue", "white", "silver", "grey"];
-  function setVehiclePaint(paint) {
-    const next = PAINT_COLORS.includes(paint) ? paint : "stock";
-    state.paint = next;
-    const stage = $("#truckStage");
-    if (stage) stage.dataset.paint = next;
-    $$("#vehicleColorPills [data-paint]").forEach((b) => {
-      b.classList.toggle("active", b.dataset.paint === next);
-    });
-    try { localStorage.setItem("openflash.paint", next); } catch {}
-    setTruckView(stateTruckView.view || "front");
-  }
-  const colorPills = $("#vehicleColorPills");
-  if (colorPills) {
-    colorPills.addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-paint]");
-      if (!btn) return;
-      setVehiclePaint(btn.dataset.paint);
-    });
-    let savedPaint = "stock";
-    try { savedPaint = localStorage.getItem("openflash.paint") || "stock"; } catch {}
-    setVehiclePaint(savedPaint);
   }
 
   // Boot
