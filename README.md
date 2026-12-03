@@ -45,7 +45,7 @@ That starts OpenFlash on this PC at `0.0.0.0:8080`, prints your phone Wi‑Fi UR
 | Piece | Where | Role |
 | --- | --- | --- |
 | Source | [github.com/sssamiam2-prog/openflash](https://github.com/sssamiam2-prog/openflash) | Code + issues |
-| Light Scout launcher | GitHub Pages (`docs/`) | Bookmarkable entry; paste tunnel/LAN URL |
+| Light Scout launcher | GitHub Pages (`docs/`) — needs a **public** repo on free GitHub | Bookmarkable entry; paste tunnel/LAN URL |
 | Live OBD + discovery | Your laptop (`0.0.0.0:8080`) | Real CAN / BCM work |
 | Off-LAN reachability | Cloudflare quick tunnel | Phone ↔ laptop from cellular / other Wi‑Fi |
 | Optional cloud UI | [Deploy to Render](https://render.com/deploy?repo=https://github.com/sssamiam2-prog/openflash) | Simulation / UI only |
