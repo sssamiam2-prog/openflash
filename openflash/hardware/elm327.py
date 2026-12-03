@@ -138,9 +138,10 @@ class ELM327Adapter(BaseAdapter):
             self._at("ATZ", timeout=3.0)
             time.sleep(0.3)
             self._at("ATE0")  # echo off
-            self._at("ATL0")  # no linefeeds preferred (we still normalize)
-            self._at("ATS0")  # spaces off for denser frames (optional)
+            self._at("ATL1")  # linefeeds on — clearer ATMA framing on clones
+            self._at("ATS1")  # spaces on — required for reliable ATMA line parsing
             self._at("ATH1")  # headers on — needed for CAN ID visibility
+            self._at("ATCAF0")  # raw CAN frames (where supported)
             self._at("ATAL")  # allow long messages where supported
 
             self._connected = True
@@ -224,58 +225,53 @@ class ELM327Adapter(BaseAdapter):
             "CAN bus selection recorded as %s — ensure physical HS/MS switch matches",
             bus.value,
         )
-        # Attempt soft protocol hint for HS-CAN (ISO 15765 500k) when connected.
-        # MS-CAN on Ford is often 125 kbit/s mid-speed and may need a compatible
-        # dual-network adapter; generic ELM327 clones frequently only see HS-CAN.
+        # HS-CAN: ISO 15765 11-bit 500k. Ford MS-CAN: 125 kbit/s — needs the
+        # physical HS/MS switch on the cable AND a 125k protocol (ATSPB / STP 53).
         if self._connected and self._ser:
             try:
                 if bus == BusMode.HS_CAN:
                     self._at("ATSP6")  # 11-bit 500k CAN
+                    safety.info("ELM bus -> HS-CAN (ATSP6)")
                 else:
-                    # Soft note only — many adapters cannot switch MS-CAN in software
-                    logger.warning(
-                        "MS-CAN selected: generic ELM327 may not access Ford MS-CAN. "
-                        "Use the physical selector switch / dual-CAN cable."
-                    )
+                    self._select_ms_can_protocol()
             except Exception:
                 logger.exception("Protocol hint failed for bus %s", bus)
 
-    def verify_monitor_safe(self) -> tuple[bool, str]:
-        """Check that we can issue monitor-related AT commands without TX side effects.
+    def _select_ms_can_protocol(self) -> None:
+        """Best-effort Ford MS-CAN (125 kbit/s) setup for switch-cable ELM/STN clones."""
+        # Prefer STN Ford MS-CAN if this dongle understands it (some "ELM" are STN).
+        for cmd in ("STP 53", "ATSPB"):
+            try:
+                resp = self._at(cmd, timeout=1.5)
+                if "?" not in resp.upper() or "OK" in resp.upper():
+                    safety.info("ELM bus -> MS-CAN via %s (%r)", cmd, resp.strip()[:60])
+                    logger.warning(
+                        "MS-CAN selected via %s — flip the adapter cable switch to MS "
+                        "if you have one; bitrate is 125 kbit/s.",
+                        cmd,
+                    )
+                    return
+            except Exception:
+                logger.exception("MS-CAN probe %s failed", cmd)
+        safety.warning(
+            "MS-CAN selected but adapter rejected STP 53 / ATSPB. "
+            "Flip the physical HS/MS switch and use a Ford-capable dongle if traffic stays empty."
+        )
 
-        We do *not* start ATMA here during verify-before-connect if the caller
-        only wants a probe — instead we check command recognition via ATMA?
-        style queries and capability notes.
-        """
+    def verify_monitor_safe(self) -> tuple[bool, str]:
+        """Confirm adapter is alive without starting ATMA (avoids BUFFER FULL / junk frames)."""
         if not self._ser or not self._ser.is_open:
             return False, "Not connected"
 
-        notes = []
-        # Ensure responses are on; try a no-op
+        notes: list[str] = []
         try:
-            resp = self._at("AT", timeout=1.0)
-            if "?" in resp and "OK" not in resp.upper():
-                notes.append("Adapter not responding cleanly to AT")
-        except Exception as exc:
-            return False, f"Probe failed: {exc}"
-
-        # Many clones accept ATMA; we only confirm the command isn't rejected as '?'
-        # without entering continuous monitor (send ATMA then immediately stop).
-        try:
-            with self._lock:
-                self._write("ATMA")
-                time.sleep(0.15)
-                sniff = self._ser.read(self._ser.in_waiting or 1).decode("ascii", errors="replace")
-                self._write("")  # any char can interrupt ATMA on classic ELM
-                time.sleep(0.05)
-                self._ser.reset_input_buffer()
-            if "?" in sniff and "ATMA" not in sniff.upper():
-                notes.append("ATMA not recognized — monitor-all may be unsupported on this clone")
-                self._info.monitor_supported = False
-                return False, "; ".join(notes) or "ATMA unsupported"
+            resp = self._at("ATI", timeout=1.5)
+            if "ELM" not in resp.upper() and "OBD" not in resp.upper() and "?" in resp:
+                return False, "Adapter not responding to ATI"
+            notes.append("Adapter responds to ATI")
             notes.append(
-                "ATMA appears recognized. Frame loss is common on ELM327 clones; "
-                "prefer OBDLink / SocketCAN for reliable bus monitoring."
+                "ATMA monitor is best-effort on ELM clones (BUFFER FULL is normal; "
+                "OpenFlash auto-restarts). Prefer OBDLink / SocketCAN for lossless capture."
             )
             self._info.monitor_supported = True
             self._info.read_only_verified = True
@@ -283,6 +279,13 @@ class ELM327Adapter(BaseAdapter):
             return True, "; ".join(notes)
         except Exception as exc:
             return False, f"Monitor probe error: {exc}"
+
+    def _arm_atma(self) -> None:
+        """Issue ATMA; caller must hold self._lock."""
+        assert self._ser is not None
+        self._ser.reset_input_buffer()
+        self._ser.write(b"ATMA\r")
+        self._ser.flush()
 
     def start_monitor(self) -> None:
         if not self._connected or not self._ser:
@@ -299,19 +302,67 @@ class ELM327Adapter(BaseAdapter):
         def _loop() -> None:
             bus = CANBus.HS_CAN if self._bus == BusMode.HS_CAN else CANBus.MS_CAN
             logger.info("ELM327 monitor thread started (bus=%s)", bus.value)
+            carry = ""
+            idle_restart_at = 0.0
             try:
                 with self._lock:
-                    self._write("ATMA")
+                    # Re-assert monitor-friendly settings; cheap clones often forget them.
+                    try:
+                        self._at("ATS1", timeout=1.0)
+                        self._at("ATH1", timeout=1.0)
+                        self._at("ATCAF0", timeout=1.0)
+                        # Do NOT send ATAR on cheap clones — it makes ATMA exit with STOPPED.
+                        if self._bus == BusMode.HS_CAN:
+                            self._at("ATSP6", timeout=1.0)
+                        else:
+                            self._select_ms_can_protocol()
+                    except Exception:
+                        logger.exception("Pre-ATMA setup failed; continuing anyway")
+                    self._arm_atma()
+                # Only force-rearm on BUFFER FULL / prompt. Do not wipe the UART
+                # buffer on a timer — that was discarding live frames on this CH340 clone.
+                last_rx = time.time()
                 while not self._stop_event.is_set():
                     assert self._ser is not None
                     waiting = self._ser.in_waiting
                     if waiting:
                         data = self._ser.read(waiting).decode("ascii", errors="replace")
-                        for line in data.replace("\r", "\n").split("\n"):
+                        last_rx = time.time()
+                        carry += data.replace("\r", "\n")
+                        chunks = carry.split("\n")
+                        carry = chunks[-1]
+                        need_rearm = False
+                        for line in chunks[:-1]:
+                            stripped = line.strip()
+                            upper = stripped.upper()
+                            if not stripped:
+                                continue
+                            if "BUFFER FULL" in upper or stripped == ">" or upper == "STOPPED":
+                                need_rearm = True
+                                continue
                             msg = CANMessage.from_elm_line(line, bus=bus)
                             if msg:
                                 self._emit(msg)
+                        if need_rearm and not self._stop_event.is_set():
+                            with self._lock:
+                                try:
+                                    self._ser.write(b"\r")
+                                    time.sleep(0.05)
+                                except Exception:
+                                    pass
+                                self._arm_atma()
+                            last_rx = time.time()
                     else:
+                        # If ATMA exited silently (no BUFFER FULL), re-arm after a long quiet gap.
+                        if time.time() - last_rx >= 4.0 and not self._stop_event.is_set():
+                            with self._lock:
+                                try:
+                                    self._ser.write(b"\r")
+                                    time.sleep(0.05)
+                                except Exception:
+                                    pass
+                                self._arm_atma()
+                            last_rx = time.time()
                         time.sleep(0.005)
             except Exception:
                 logger.exception("Monitor loop error")
@@ -366,3 +417,86 @@ class ELM327Adapter(BaseAdapter):
             safety.info("ELM TX can_id=0x%X data=%s", can_id, payload)
             if was_monitoring and not self._stop_event.is_set():
                 self._write("ATMA")
+
+    def _diagnostic_exchange_impl(
+        self,
+        request_id: int,
+        response_id: int,
+        payload: bytes,
+        *,
+        timeout_s: float = 1.0,
+    ) -> bytes | None:
+        """TX raw ISO-TP/CAN diagnostic frame; collect first matching response bytes."""
+        if not self._ser or not self._ser.is_open:
+            raise RuntimeError("Not connected")
+        if len(payload) > 8:
+            raise ValueError("Diagnostic frame max 8 bytes")
+        data = (payload + bytes(8))[:8]
+        was_monitoring = self._monitoring
+        with self._lock:
+            if was_monitoring:
+                self._ser.write(b"\r")
+                time.sleep(0.05)
+                self._ser.reset_input_buffer()
+            # Prefer receive filter on BCM response when the clone supports it
+            for cmd in (f"ATCRA{response_id:03X}", f"ATCF{response_id:03X}", "ATCM000"):
+                try:
+                    self._at(cmd, timeout=0.6)
+                except Exception:
+                    pass
+            self._at(f"ATSH{request_id:03X}")
+            hex_payload = " ".join(f"{b:02X}" for b in data)
+            raw = self._at(hex_payload, timeout=timeout_s)
+            safety.info(
+                "ELM diag TX 0x%X -> expect 0x%X data=%s resp=%r",
+                request_id,
+                response_id,
+                hex_payload,
+                raw[:120],
+            )
+            parsed = self._parse_diag_response(raw, response_id)
+            # Clear receive filter best-effort — never ATAR (it breaks ATMA on this stack)
+            for cmd in ("ATCRA000", "ATCF999", "ATCM000"):
+                try:
+                    self._at(cmd, timeout=0.4)
+                except Exception:
+                    pass
+            try:
+                self._at("ATS1")
+                self._at("ATH1")
+                self._at("ATCAF0")
+            except Exception:
+                pass
+            if was_monitoring and not self._stop_event.is_set():
+                self._write("ATMA")
+            return parsed
+
+    @staticmethod
+    def _parse_diag_response(raw: str, response_id: int) -> bytes | None:
+        """Extract 8 data bytes from an ELM response line for response_id."""
+        want = f"{response_id:03X}".upper()
+        for line in raw.splitlines():
+            s = line.strip().upper().replace(" ", "")
+            if not s or s.startswith("AT") or s in {">", "OK", "SEARCHING..."}:
+                continue
+            if "?" in s or "ERROR" in s or "NO DATA" in s:
+                continue
+            # ATH1 forms: 72E061001... or 072E 06 10 01 ...
+            compact = s.replace(" ", "")
+            if compact.startswith(want) and len(compact) >= len(want) + 2:
+                hexdata = compact[len(want) :]
+            elif len(compact) >= 16 and all(c in "0123456789ABCDEF" for c in compact[:16]):
+                # Some clones echo only data bytes
+                hexdata = compact
+            else:
+                continue
+            hexdata = "".join(c for c in hexdata if c in "0123456789ABCDEF")
+            if len(hexdata) < 2:
+                continue
+            if len(hexdata) % 2:
+                hexdata = hexdata[:-1]
+            try:
+                return bytes.fromhex(hexdata[:16].ljust(16, "0"))
+            except ValueError:
+                continue
+        return None

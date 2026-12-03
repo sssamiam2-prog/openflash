@@ -27,6 +27,13 @@ class Settings(BaseSettings):
     # Empty locally by default; Render sets OPENFLASH_ACCESS_PASSWORD=1041.
     access_password: str = ""
 
+    # Optional public HTTPS base (Cloudflare Tunnel / ngrok). Also settable at runtime
+    # via POST /api/host/public-base so Light Scout works off your home Wi‑Fi.
+    public_base_url: str = ""
+
+    # Comma-separated extra CORS origins (e.g. GitHub Pages). Empty = reflect request Origin when public access is on.
+    cors_origins: str = ""
+
     # Safety — hard defaults; cannot be overridden to enable TX via env alone
     allow_vehicle_tx: bool = False
     require_bench_isolation: bool = True

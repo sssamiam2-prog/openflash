@@ -3,7 +3,7 @@
   "presses_to_toggle": 3,
   "window_ms": 2500,
   "cooldown_ms": 1500,
-  "bus": "MS-CAN",
+  "bus": "ANY",
   "learned": {
     "can_id": null,
     "can_id_hex": null,

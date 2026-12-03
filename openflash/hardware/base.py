@@ -154,6 +154,34 @@ class BaseAdapter(abc.ABC):
     def _transmit_impl(self, can_id: int, data: bytes, *, extended: bool = False) -> None:
         raise NotImplementedError(f"{self.adapter_type} does not implement CAN TX yet")
 
+    def diagnostic_exchange(
+        self,
+        request_id: int,
+        response_id: int,
+        payload: bytes,
+        *,
+        timeout_s: float = 1.0,
+        vehicle_session: bool = False,
+    ) -> bytes | None:
+        """Send one raw CAN diagnostic frame and wait for a response ID (optional)."""
+        safety = logging.getLogger("openflash.safety")
+        if not (vehicle_session and self._vehicle_tx_allowed):
+            safety.error("Diagnostic TX blocked — arm vehicle control first")
+            raise PermissionError("Diagnostic TX blocked. Arm Vehicle Control first.")
+        return self._diagnostic_exchange_impl(
+            request_id, response_id, payload, timeout_s=timeout_s
+        )
+
+    def _diagnostic_exchange_impl(
+        self,
+        request_id: int,
+        response_id: int,
+        payload: bytes,
+        *,
+        timeout_s: float = 1.0,
+    ) -> bytes | None:
+        raise NotImplementedError(f"{self.adapter_type} does not implement diagnostic exchange")
+
     def supported_protocols(self) -> list[ProtocolInfo]:
         return self._info.protocols
 

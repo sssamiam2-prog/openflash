@@ -3,9 +3,11 @@ from fastapi import APIRouter
 from . import (
     connection,
     diagnostics,
+    discovery,
     horn,
     host,
     lighting,
+    mapping,
     monitor,
     ports,
     profiles,
@@ -28,3 +30,5 @@ api_router.include_router(vehicles.router, tags=["vehicles"])
 api_router.include_router(profiles.router, tags=["profiles"])
 api_router.include_router(diagnostics.router, tags=["diagnostics"])
 api_router.include_router(host.router, tags=["host"])
+api_router.include_router(mapping.router, tags=["mapping"])
+api_router.include_router(discovery.router, tags=["discovery"])

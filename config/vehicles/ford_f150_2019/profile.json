@@ -5,7 +5,7 @@
   "model": "F-150",
   "years": "2019",
   "body": "pickup",
-  "preferred_bus": "MS-CAN",
+  "preferred_bus": "HS-CAN",
   "images": {
     "front": "/static/img/vehicles/ford_f150_2019/front.jpg",
     "side": "/static/img/vehicles/ford_f150_2019/side.jpg",
@@ -381,6 +381,42 @@
         "c": "#f5f8ff",
         "s": 7.5
       }
+    ]
+  },
+  "capabilities": {
+    "obd_lighting_tx": true,
+    "status": "partial",
+    "summary": "HS-CAN stalk control is live for turn signals and high beams (0x083). Park, fog, and low beams need BCM UDS DIDs discovered on your truck.",
+    "preferred_bus": "HS-CAN",
+    "supported_channels": [
+      "turn_l",
+      "turn_r",
+      "high_beam_l",
+      "high_beam_r"
+    ],
+    "partial_channels": [
+      "headlight_l",
+      "headlight_r",
+      "fog_l",
+      "fog_r",
+      "park_l",
+      "park_r",
+      "brake",
+      "reverse",
+      "cargo"
+    ],
+    "limitations": [
+      "Headlamp switch (park/fog/low) is LIN into the BCM \u2014 not a simple MS-CAN switch spoof.",
+      "Park/fog/low require enabled BCM UDS IOControl DIDs (probe once, then assign).",
+      "Emergency-style flashing on public roads may be restricted by local law."
+    ],
+    "research_notes": [
+      "Commercial OBD flashers (Z-Flash class) use year-specific diagnostic commands to the BCM.",
+      "Turns TX-verified on this truck; highs use the same Steering_Data_FD1 bit layout from opendbc."
+    ],
+    "next_steps": [
+      "Connect HS-CAN, arm TX, use turn/high channels or patterns.",
+      "For park/fog/low: open Advanced \u2192 Probe BCM DIDs \u2192 assign hits."
     ]
   }
 }

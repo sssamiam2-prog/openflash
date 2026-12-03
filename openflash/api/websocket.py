@@ -44,6 +44,8 @@ async def live_feed(websocket: WebSocket) -> None:
                 pass
 
             preview = st.lighting.preview().model_dump(mode="json")
+            arm = st.vehicle.status().get("arm") or {}
+            preview["live_vehicle_linked"] = bool(arm.get("armed") and arm.get("lighting_tx_enabled"))
             horn = st.horn.preview().model_dump(mode="json")
             conn = st.connection.refresh_state().model_dump(mode="json")
             await websocket.send_json(
@@ -57,6 +59,7 @@ async def live_feed(websocket: WebSocket) -> None:
                     "vehicle": st.vehicle.status(),
                     "recording": st.recorder.status(),
                     "simulation": st.simulator.status(),
+                    "discovery": st.discovery.status().model_dump(mode="json"),
                 }
             )
     except WebSocketDisconnect:

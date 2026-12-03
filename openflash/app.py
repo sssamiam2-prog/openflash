@@ -10,6 +10,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 from fastapi import FastAPI, Form, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
@@ -20,6 +21,7 @@ from openflash.api.websocket import router as ws_router
 from openflash.config import ensure_directories, settings
 from openflash.database import db
 from openflash.logging_config import setup_logging
+from openflash.services import public_access
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 logger = logging.getLogger("openflash.app")
@@ -30,6 +32,12 @@ ACCESS_COOKIE = "openflash_access"
 async def lifespan(app: FastAPI):
     setup_logging()
     ensure_directories()
+    if settings.public_base_url:
+        try:
+            public_access.set_public_base_url(settings.public_base_url)
+            logger.info("Public base URL from env: %s", public_access.get_public_base_url())
+        except ValueError as exc:
+            logger.warning("Ignoring invalid OPENFLASH_PUBLIC_BASE_URL: %s", exc)
     await db.init()
     state = init_state()
     await db.log_event("app_start", {"version": __version__})
@@ -183,6 +191,16 @@ def create_app() -> FastAPI:
         resp = RedirectResponse(url="/login", status_code=303)
         resp.delete_cookie(ACCESS_COOKIE, path="/")
         return resp
+
+    # Allow GitHub Pages / phone browsers to call a tunnelled API when configured.
+    cors_list = [o.strip() for o in (settings.cors_origins or "").split(",") if o.strip()]
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=cors_list or ["*"],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
 
     app.include_router(api_router)
     app.include_router(ws_router)

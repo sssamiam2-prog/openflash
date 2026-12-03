@@ -5,7 +5,7 @@
   "model": "Expedition",
   "years": "2023-2027",
   "body": "suv",
-  "preferred_bus": "MS-CAN",
+  "preferred_bus": "HS-CAN",
   "images": {
     "front": "/static/img/vehicles/ford_expedition_2023_2027/front.jpg",
     "side": "/static/img/vehicles/ford_expedition_2023_2027/side.jpg",
@@ -340,6 +340,25 @@
         "s": 7,
         "c": "#f5f8ff"
       }
+    ]
+  },
+  "capabilities": {
+    "obd_lighting_tx": false,
+    "status": "research",
+    "summary": "Newer Ford body gateways often block or limit OBD lighting injection. OpenFlash has no TX-verified Expedition map yet.",
+    "preferred_bus": "HS-CAN",
+    "supported_channels": [],
+    "partial_channels": [],
+    "limitations": [
+      "2020+ Ford lighting control frequently needs a BCM T-harness, not OBD alone.",
+      "No Expedition-specific stalk/UDS profile is loaded in OpenFlash.",
+      "Preview/simulation only until a verified map is captured on this platform."
+    ],
+    "research_notes": [
+      "Architecture is GWM + BCM similar to late F-150; OBD access is filtered more aggressively on newer years."
+    ],
+    "next_steps": [
+      "Use preview patterns only, or capture HS frames / BCM diagnostics before enabling TX."
     ]
   }
 }

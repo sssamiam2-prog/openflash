@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0f1c2e" />
   <link rel="manifest" href="/static/manifest.webmanifest" />
   <title>OpenFlash</title>
-  <link rel="stylesheet" href="/static/css/app.css?v=15" />
+  <link rel="stylesheet" href="/static/css/app.css?v=18" />
 </head>
 <body data-preview="windows">
   <div class="preview-toolbar" role="toolbar" aria-label="Device preview">
@@ -66,8 +66,22 @@
             </div>
             <p class="hint">vLinker FD switches Ford HS/MS-CAN in software (no physical switch). Pair BT 3.0 in Windows first — it shows up as a COM port.</p>
             <div class="banner" id="phoneAccessBanner" style="margin-top:0.75rem">
-              <strong>Phone on same Wi‑Fi</strong>
-              <div id="phoneUrlList" class="hint" style="margin:0.35rem 0 0">Loading LAN address…</div>
+              <strong>Phone / Light Scout access</strong>
+              <p class="hint" style="margin:0.35rem 0">OBD stays on this PC. Same Wi‑Fi uses the LAN link; any network needs a public tunnel (Cloudflare) so the QR opens Scout remotely.</p>
+              <div class="qr-row" style="display:flex;gap:0.85rem;align-items:center;flex-wrap:wrap;margin-top:0.45rem">
+                <img id="phoneQrImg" alt="QR code for phone Scout" width="168" height="168" style="background:#fff;border-radius:12px;border:1px solid #c5d0dc;padding:0.35rem" />
+                <div style="min-width:12rem;flex:1">
+                  <div id="phoneUrlList" class="hint" style="margin:0">Loading LAN address…</div>
+                  <label for="publicBaseInput" style="display:block;margin-top:0.55rem;font-size:0.72rem;font-weight:700;color:#5a6b7d;text-transform:uppercase">Public tunnel URL (off Wi‑Fi)</label>
+                  <input id="publicBaseInput" placeholder="https://xxxx.trycloudflare.com" style="width:100%;padding:0.55rem 0.65rem;border-radius:10px;border:1px solid #c5d0dc;font:inherit" />
+                  <div class="row" style="margin-top:0.45rem;gap:0.4rem">
+                    <button class="btn accent" id="btnSavePublicUrl" type="button">Use for QR</button>
+                    <button class="btn secondary" id="btnRefreshQr" type="button">Refresh QR</button>
+                    <button class="btn secondary" id="btnClearPublicUrl" type="button">Clear</button>
+                  </div>
+                  <p class="hint" style="margin:0.45rem 0 0">Run <code>scripts\Start-PublicTunnel.ps1</code> after OpenFlash is up — it registers the URL automatically.</p>
+                </div>
+              </div>
             </div>
             <div class="banner" id="readyBanner" style="margin-top:0.55rem">
               <strong>Setup checklist</strong>
@@ -96,16 +110,13 @@
 
       <main class="stack">
         <div class="tabs" role="tablist">
-          <button class="tab active" data-view="monitor" type="button">Monitor</button>
-          <button class="tab" data-view="lighting" type="button">Lighting</button>
-          <button class="tab" data-view="vehicle" type="button">Vehicle control</button>
-          <button class="tab" data-view="horn" type="button">Horn / Siren</button>
-          <button class="tab" data-view="recordings" type="button">Recordings</button>
-          <button class="tab" data-view="profiles" type="button">Profiles</button>
+          <button class="tab active" data-view="lighting" type="button">Lighting</button>
+          <button class="tab" data-view="monitor" type="button">CAN lab</button>
+          <button class="tab" data-view="more" type="button">More</button>
         </div>
 
-        <section class="panel view active" id="view-monitor">
-          <div class="panel-h"><h2>CAN monitor</h2><span class="pill" id="ratePill">0 Hz</span></div>
+        <section class="panel view" id="view-monitor">
+          <div class="panel-h"><h2>CAN lab</h2><span class="pill" id="ratePill">0 Hz</span></div>
           <div class="panel-b">
             <div class="toolbar">
               <div class="field" style="flex:2">
@@ -118,9 +129,99 @@
               </div>
               <button class="btn secondary" id="btnApplyFilter" type="button">Filter</button>
               <button class="btn secondary" id="btnGroup" type="button">Group by ID</button>
+              <button class="btn secondary" id="btnPauseMsg" type="button">Pause</button>
               <button class="btn secondary" id="btnClearMsg" type="button">Clear</button>
               <button class="btn" id="btnSimNet" type="button">Start sim network</button>
             </div>
+            <div class="toolbar" style="margin-top:0.55rem">
+              <button class="btn accent" id="btnSnapBaseline" type="button">1. Snapshot (light OFF)</button>
+              <button class="btn accent" id="btnShowChanged" type="button" disabled>2. Show what changed</button>
+              <button class="btn secondary" id="btnClearDiff" type="button">Clear diff</button>
+              <span class="hint" id="diffHint" style="margin:0">Too fast to watch? Snapshot with the light off → flip the light on → Show what changed.</span>
+            </div>
+            <details id="mappingLab" style="margin:0.75rem 0 0.5rem" open>
+              <summary style="cursor:pointer;font-weight:600">Mapping Lab — self-map when no public TX map exists</summary>
+              <p class="hint" id="mappingVerdict" style="margin:0.55rem 0 0.4rem">Select Toyota or Ford Police in Lighting to load a playbook. Snapshot / Show what changed above is step 1 of every map.</p>
+              <div class="row" style="margin:0.4rem 0">
+                <button class="btn secondary" id="btnLoadPlaybook" type="button">Load playbook for vehicle</button>
+                <button class="btn secondary" id="btnWatchIds" type="button">Filter watch IDs</button>
+              </div>
+              <div id="mappingPhases" class="hint" style="white-space:pre-wrap;margin:0.4rem 0"></div>
+              <div id="mappingCandidates" class="hint" style="margin:0.4rem 0"></div>
+            </details>
+
+            <details id="lightDiscovery" style="margin:0.75rem 0 0.5rem" open>
+              <summary style="cursor:pointer;font-weight:600">Light Discovery — scan BCM DIDs that flash lamps</summary>
+              <p class="hint" style="margin:0.55rem 0 0.4rem">
+                Connect OBD → HS-CAN → key RUN. Phase 1 finds DIDs that accept control (safe).
+                Phase 2 briefly pulses each DID so you can see which exterior lamp flashes. Private property only.
+                Walk the truck with the <strong>phone Scout</strong> app (same Wi‑Fi) and tap which lamp lit.
+              </p>
+              <div class="qr-row" style="display:flex;gap:0.85rem;align-items:flex-start;flex-wrap:wrap;margin:0.35rem 0 0.55rem">
+                <img id="scoutQrImg" alt="QR for Light Scout" width="132" height="132" style="background:#fff;border-radius:12px;border:1px solid #c5d0dc;padding:0.3rem" />
+                <p class="hint" id="scoutPhoneUrl" style="margin:0;flex:1">Phone Scout URL loads from host…</p>
+              </div>
+              <div class="field">
+                <label><input type="checkbox" id="discAckRisk" /> I understand discovery transmits diagnostic frames</label>
+              </div>
+              <div class="field">
+                <label><input type="checkbox" id="discAckLegal" /> I accept legal responsibility for lamp testing</label>
+              </div>
+              <div class="toolbar" style="margin-top:0.4rem;flex-wrap:wrap;gap:0.4rem">
+                <div class="field">
+                  <label for="discSource">DID source</label>
+                  <select id="discSource">
+                    <option value="candidates">Candidate ranges</option>
+                    <option value="discovered">Previously discovered</option>
+                    <option value="custom">Custom list</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="discLimit">Limit</label>
+                  <input id="discLimit" type="number" min="1" max="400" value="40" />
+                </div>
+                <div class="field">
+                  <label for="discHold">Hold ms</label>
+                  <input id="discHold" type="number" min="100" max="3000" value="450" />
+                </div>
+                <div class="field" style="flex:2">
+                  <label for="discCustom">Custom DIDs (hex)</label>
+                  <input id="discCustom" placeholder="D0A8, D0A9, …" />
+                </div>
+              </div>
+              <div class="row" style="margin:0.55rem 0;flex-wrap:wrap;gap:0.4rem">
+                <button class="btn secondary" id="btnDiscSafe" type="button">1. Safe support scan</button>
+                <button class="btn accent" id="btnDiscFlash" type="button">2. Start flash test</button>
+                <button class="btn accent" id="btnDiscPulse" type="button">Pulse next</button>
+                <button class="btn danger" id="btnDiscStop" type="button">Stop</button>
+              </div>
+              <div class="row" style="margin:0.35rem 0;flex-wrap:wrap;gap:0.4rem">
+                <div class="field">
+                  <label for="discChannel">If it lit → channel</label>
+                  <select id="discChannel">
+                    <option value="headlight_l">headlight_l</option>
+                    <option value="headlight_r">headlight_r</option>
+                    <option value="high_beam_l">high_beam_l</option>
+                    <option value="high_beam_r">high_beam_r</option>
+                    <option value="turn_l">turn_l</option>
+                    <option value="turn_r">turn_r</option>
+                    <option value="fog_l">fog_l</option>
+                    <option value="fog_r">fog_r</option>
+                    <option value="park_l">park_l</option>
+                    <option value="park_r">park_r</option>
+                    <option value="brake">brake</option>
+                    <option value="reverse">reverse</option>
+                    <option value="cargo">cargo</option>
+                  </select>
+                </div>
+                <button class="btn accent" id="btnDiscHit" type="button">Mark HIT</button>
+                <button class="btn secondary" id="btnDiscMiss" type="button">Mark miss</button>
+                <button class="btn secondary" id="btnDiscSkip" type="button">Skip</button>
+                <button class="btn secondary" id="btnDiscAssign" type="button">Assign last hit to map</button>
+              </div>
+              <p class="hint" id="discStatus" style="margin:0.4rem 0">Discovery idle.</p>
+              <pre id="discHits" class="hint" style="margin:0;white-space:pre-wrap;max-height:9rem;overflow:auto"></pre>
+            </details>
             <div class="msg-table-wrap">
               <table class="msgs">
                 <thead>
@@ -139,16 +240,34 @@
           </div>
         </section>
 
-        <section class="panel view" id="view-lighting">
-          <div class="panel-h"><h2>Vehicle lighting preview</h2><span class="pill">simulation only</span></div>
+        <section class="panel view active" id="view-lighting">
+          <div class="panel-h"><h2>Lighting</h2><span class="pill" id="lightingModePill">preview</span></div>
           <div class="panel-b">
-            <div class="banner" id="lightingBanner">Preview mode. Arm <strong>Vehicle control</strong> to push patterns to the truck (after you configure the lighting CAN map). Steering-wheel multi-press can start/stop the bound pattern.</div>
             <div class="vehicle-select-row">
               <div class="field">
-                <label for="vehicleSelect">Vehicle profile</label>
+                <label for="vehicleSelect">Vehicle</label>
                 <select id="vehicleSelect"></select>
               </div>
+              <span class="pill" id="vehicleArmPill">disarmed</span>
             </div>
+            <div class="banner" id="capabilityBanner">Select a vehicle to see OBD lighting support.</div>
+            <div class="banner" id="lightingBanner" hidden></div>
+            <ul class="hint" id="capabilityLimitations" style="margin:0.4rem 0 0.75rem;padding-left:1.1rem"></ul>
+
+            <div id="armPanel">
+              <div class="field">
+                <label><input type="checkbox" id="ackRisk" /> I understand this will transmit CAN frames to my vehicle</label>
+              </div>
+              <div class="field">
+                <label><input type="checkbox" id="ackLegal" /> I accept legal responsibility for how lighting is used</label>
+              </div>
+              <div class="row">
+                <button class="btn accent" id="btnVehicleArm" type="button">Arm OBD lighting</button>
+                <button class="btn danger" id="btnVehicleDisarm" type="button">Disarm</button>
+              </div>
+              <div class="stat-pills" id="vehiclePills" style="margin:0.55rem 0 0.75rem"></div>
+            </div>
+
             <div class="view-switch" id="truckViewSwitch" role="tablist">
               <button type="button" class="view-chip active" data-truck-view="front">Front</button>
               <button type="button" class="view-chip" data-truck-view="side">Side</button>
@@ -158,7 +277,7 @@
               <button class="btn secondary" id="btnCalibrate" type="button">Calibrate lights</button>
               <label class="check-inline" for="chkShowMarkers">
                 <input type="checkbox" id="chkShowMarkers" checked />
-                Show pins &amp; labels
+                Show pins
               </label>
               <div class="calibrate-tools" id="calibrateTools" hidden>
                 <div class="field">
@@ -171,7 +290,7 @@
                 </div>
                 <button class="btn accent" id="btnCalSave" type="button">Save layout</button>
                 <button class="btn secondary" id="btnCalDone" type="button">Done</button>
-                <span class="hint" id="calHint">Select a channel, then click the photo (or drag a pin) to place it. Save stores it in this vehicle’s profile.</span>
+                <span class="hint" id="calHint">Select a channel, then click the photo to place it.</span>
               </div>
             </div>
             <div class="truck-stage" id="truckStage" aria-label="Vehicle lighting preview">
@@ -180,7 +299,7 @@
               <div class="cal-layer" id="calLayer" hidden aria-hidden="true"></div>
               <div class="pattern-hud">
                 <strong id="patternHudName">Idle</strong>
-                <span id="patternHudStep">Pick a canned pattern to preview the flash</span>
+                <span id="patternHudStep">Pick a pattern or tap a channel</span>
               </div>
             </div>
             <div class="channels" id="channelPads"></div>
@@ -188,92 +307,103 @@
               <button class="btn secondary" id="btnLightsOff" type="button">All off</button>
               <button class="btn danger" id="btnStopPattern" type="button">Stop pattern</button>
             </div>
-            <h3 style="margin:1.1rem 0 0.5rem;font-size:0.95rem;">Flash patterns</h3>
+            <h3 style="margin:1.1rem 0 0.5rem;font-size:0.95rem;">Patterns</h3>
             <div class="pattern-list" id="patternList"></div>
-            <div class="editor" style="margin-top:1rem">
-              <div class="row">
-                <div class="field">
-                  <label for="patternName">New pattern name</label>
-                  <input id="patternName" placeholder="Custom flash" />
+
+            <details id="advancedLighting" style="margin-top:1rem">
+              <summary style="cursor:pointer;font-weight:600">Advanced (Ford DID probe / gestures / raw map)</summary>
+              <div style="margin-top:0.75rem">
+                <p class="hint" id="udsHint">Only needed for park/fog/low on Ford after Arm.</p>
+                <div class="row">
+                  <button class="btn secondary" id="btnProbeBcm" type="button">Probe BCM DIDs</button>
+                  <div class="field">
+                    <label for="probeLimit">Limit</label>
+                    <input id="probeLimit" type="number" min="10" max="400" value="80" />
+                  </div>
                 </div>
-                <div class="field">
-                  <label for="patternSteps">Steps JSON</label>
-                  <input id="patternSteps" value='[{"duration_ms":200,"channels":{"headlight_l":1},"label":"L"},{"duration_ms":200,"channels":{"headlight_r":1},"label":"R"}]' />
+                <div class="row">
+                  <div class="field">
+                    <label for="udsChannel">Channel</label>
+                    <select id="udsChannel">
+                      <option value="headlight_l">headlight_l</option>
+                      <option value="headlight_r">headlight_r</option>
+                      <option value="fog_l">fog_l</option>
+                      <option value="fog_r">fog_r</option>
+                      <option value="park_l">park_l</option>
+                      <option value="park_r">park_r</option>
+                      <option value="brake">brake</option>
+                      <option value="reverse">reverse</option>
+                      <option value="cargo">cargo</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="udsDid">DID</label>
+                    <input id="udsDid" placeholder="D0A8" list="udsDidHits" />
+                    <datalist id="udsDidHits"></datalist>
+                  </div>
+                  <button class="btn secondary" id="btnAssignUds" type="button">Assign DID</button>
+                </div>
+                <p class="hint" id="probeResultHint"></p>
+                <div class="row" style="margin-top:0.75rem">
+                  <div class="field">
+                    <label for="pressCount">Gesture presses</label>
+                    <input id="pressCount" type="number" min="1" max="10" value="3" />
+                  </div>
+                  <div class="field">
+                    <label for="pressWindow">Window (ms)</label>
+                    <input id="pressWindow" type="number" min="300" max="10000" value="2500" />
+                  </div>
+                  <div class="field">
+                    <label for="boundPattern">Bound pattern</label>
+                    <select id="boundPattern"></select>
+                  </div>
+                </div>
+                <div class="row">
+                  <button class="btn secondary" id="btnLearnStart" type="button">Learn button</button>
+                  <button class="btn secondary" id="btnLearnSave" type="button">Save learned</button>
+                  <button class="btn" id="btnSaveGesture" type="button">Save gesture</button>
+                </div>
+                <p class="hint" id="gestureHint">Optional steering-wheel multi-press start/stop.</p>
+                <p class="hint" id="mapHint"></p>
+                <p class="hint" id="selectedFrameHint"></p>
+                <div class="row">
+                  <div class="field">
+                    <label for="mapChannel">Raw channel</label>
+                    <select id="mapChannel"></select>
+                  </div>
+                  <div class="field">
+                    <label for="mapState">State</label>
+                    <select id="mapState">
+                      <option value="on">ON</option>
+                      <option value="off">OFF</option>
+                    </select>
+                  </div>
+                  <button class="btn secondary" id="btnAssignFrame" type="button">Assign frame</button>
+                  <button class="btn secondary" id="btnClearChannelMap" type="button">Clear</button>
+                </div>
+                <div class="editor" style="margin-top:1rem">
+                  <div class="row">
+                    <div class="field">
+                      <label for="patternName">Custom pattern</label>
+                      <input id="patternName" placeholder="Custom flash" />
+                    </div>
+                    <div class="field">
+                      <label for="patternSteps">Steps JSON</label>
+                      <input id="patternSteps" value='[{"duration_ms":200,"channels":{"turn_l":1},"label":"L"},{"duration_ms":200,"channels":{"turn_r":1},"label":"R"}]' />
+                    </div>
+                  </div>
+                  <button class="btn secondary" id="btnSavePattern" type="button">Save custom pattern</button>
                 </div>
               </div>
-              <button class="btn accent" id="btnSavePattern" type="button">Save pattern (simulation only)</button>
-            </div>
+            </details>
           </div>
         </section>
 
-        <section class="panel view" id="view-vehicle">
-          <div class="panel-h"><h2>Vehicle lighting control</h2><span class="pill" id="vehicleArmPill">disarmed</span></div>
+        <section class="panel view" id="view-more">
+          <div class="panel-h"><h2>More</h2><span class="pill">optional</span></div>
           <div class="panel-b">
-            <div class="banner">
-              Default is simulation. To run patterns on the F-150: connect vLinker → monitor MS-CAN →
-              <strong>learn</strong> a steering-wheel button → bind a lighting pattern → fill
-              <code>config/f150_2019_lighting_map.json</code> with captured lighting frames → arm TX.
-              You are responsible for local laws on flashing lights.
-            </div>
-            <div class="stat-pills" id="vehiclePills" style="margin-bottom:0.75rem"></div>
-            <div class="field">
-              <label><input type="checkbox" id="ackRisk" /> I understand this will transmit CAN frames to my vehicle</label>
-            </div>
-            <div class="field">
-              <label><input type="checkbox" id="ackLegal" /> I accept legal responsibility for how lighting is used</label>
-            </div>
-            <div class="row">
-              <button class="btn accent" id="btnVehicleArm" type="button">Arm lighting TX</button>
-              <button class="btn danger" id="btnVehicleDisarm" type="button">Disarm</button>
-            </div>
-            <h3 style="margin:1.1rem 0 0.5rem;font-size:0.95rem;">Steering-wheel gesture</h3>
-            <div class="row">
-              <div class="field">
-                <label for="pressCount">Presses to toggle</label>
-                <input id="pressCount" type="number" min="1" max="10" value="3" />
-              </div>
-              <div class="field">
-                <label for="pressWindow">Window (ms)</label>
-                <input id="pressWindow" type="number" min="300" max="10000" value="2500" />
-              </div>
-            </div>
-            <div class="field">
-              <label for="boundPattern">Bound lighting pattern</label>
-              <select id="boundPattern"></select>
-            </div>
-            <div class="row">
-              <button class="btn secondary" id="btnLearnStart" type="button">Learn button</button>
-              <button class="btn secondary" id="btnLearnSave" type="button">Save learned</button>
-              <button class="btn" id="btnSaveGesture" type="button">Save gesture</button>
-            </div>
-            <p class="hint" id="gestureHint">Connect + Start monitor, then Learn and press the wheel button.</p>
-            <h3 style="margin:1.1rem 0 0.5rem;font-size:0.95rem;">Lighting CAN map</h3>
-            <p class="hint" id="mapHint">Configured channels: 0 — capture from Monitor, then assign below</p>
-            <p class="hint" id="selectedFrameHint">Selected frame: none — click a row in CAN monitor first</p>
-            <div class="row">
-              <div class="field">
-                <label for="mapChannel">Channel</label>
-                <select id="mapChannel"></select>
-              </div>
-              <div class="field">
-                <label for="mapState">State</label>
-                <select id="mapState">
-                  <option value="on">ON</option>
-                  <option value="off">OFF</option>
-                </select>
-              </div>
-            </div>
-            <div class="row">
-              <button class="btn accent" id="btnAssignFrame" type="button">Assign selected frame</button>
-              <button class="btn secondary" id="btnClearChannelMap" type="button">Clear channel</button>
-            </div>
-          </div>
-        </section>
-
-        <section class="panel view" id="view-horn">
-          <div class="panel-h"><h2>Horn / siren simulation</h2><span class="pill">audio sim only</span></div>
-          <div class="panel-b">
-            <div class="banner">Horn and siren patterns are <strong>browser audio simulation only</strong>. They never command the truck horn or send CAN. Use headphones if needed — keep volume modest.</div>
+            <h3 style="margin:0 0 0.5rem;font-size:0.95rem;">Horn / siren (browser audio only)</h3>
+            <div class="banner">Browser audio simulation only — never commands the truck horn.</div>
             <div class="horn-meter">
               <div class="horn-meter-bar"><span id="hornLevelBar"></span></div>
               <div class="stat-pills">
@@ -287,14 +417,9 @@
               <button class="btn secondary" id="btnHornMute" type="button">Mute audio</button>
               <button class="btn danger" id="btnHornStop" type="button">Stop</button>
             </div>
-            <h3 style="margin:1.1rem 0 0.5rem;font-size:0.95rem;">Siren &amp; horn patterns</h3>
             <div class="pattern-list" id="hornPatternList"></div>
-          </div>
-        </section>
 
-        <section class="panel view" id="view-recordings">
-          <div class="panel-h"><h2>Recordings</h2></div>
-          <div class="panel-b">
+            <h3 style="margin:1.25rem 0 0.5rem;font-size:0.95rem;">Recordings</h3>
             <div class="row">
               <button class="btn accent" id="btnRecStart" type="button">Start recording</button>
               <button class="btn danger" id="btnRecStop" type="button">Stop &amp; save</button>
@@ -302,8 +427,7 @@
             </div>
             <p class="hint" id="recStatus">Idle</p>
             <div id="recList" style="margin-top:0.75rem"></div>
-            <h3 style="margin:1.1rem 0 0.5rem;font-size:0.95rem;">Compare sessions</h3>
-            <div class="compare-grid">
+            <div class="compare-grid" style="margin-top:0.75rem">
               <div class="field">
                 <label for="cmpA">Recording A</label>
                 <select id="cmpA"></select>
@@ -315,12 +439,8 @@
             </div>
             <button class="btn" id="btnCompare" type="button">Compare</button>
             <pre id="cmpOut" style="margin-top:0.75rem;background:#0f1c2e;color:#d7e2ec;padding:0.85rem;border-radius:10px;overflow:auto;max-height:280px;font-family:var(--font-mono);font-size:0.75rem;"></pre>
-          </div>
-        </section>
 
-        <section class="panel view" id="view-profiles">
-          <div class="panel-h"><h2>Configuration profiles</h2></div>
-          <div class="panel-b">
+            <h3 style="margin:1.25rem 0 0.5rem;font-size:0.95rem;">Config profiles</h3>
             <div id="profileList"></div>
             <div class="row" style="margin-top:0.85rem">
               <div class="field">
@@ -329,7 +449,6 @@
               </div>
               <button class="btn accent" id="btnSaveProfile" type="button">Save profile</button>
             </div>
-            <p class="hint">Profiles always force read-only vehicle communication and simulation-only lighting.</p>
           </div>
         </section>
       </main>
@@ -346,8 +465,8 @@
   </div>
   </div>
 
-  <script src="/static/js/truck-views.js?v=15"></script>
-  <script src="/static/js/horn-audio.js?v=15"></script>
-  <script src="/static/js/app.js?v=15"></script>
+  <script src="/static/js/truck-views.js?v=18"></script>
+  <script src="/static/js/horn-audio.js?v=18"></script>
+  <script src="/static/js/app.js?v=23"></script>
 </body>
 </html>

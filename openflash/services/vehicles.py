@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from openflash.config import settings
+from openflash.services.capabilities import capability_banner, normalize_capabilities
 
 logger = logging.getLogger("openflash.services.vehicles")
 
@@ -50,6 +51,7 @@ class VehicleCatalogService:
         for path in sorted(self.root.glob("*/profile.json")):
             try:
                 data = self._read_profile(path.parent.name)
+                caps = normalize_capabilities(data)
                 items.append(
                     {
                         "id": data.get("id", path.parent.name),
@@ -59,6 +61,8 @@ class VehicleCatalogService:
                         "years": data.get("years", ""),
                         "body": data.get("body", ""),
                         "preferred_bus": data.get("preferred_bus", ""),
+                        "obd_lighting_tx": caps.get("obd_lighting_tx", False),
+                        "capability_status": caps.get("status", "unsupported"),
                         "active": data.get("id", path.parent.name) == self._active_id,
                     }
                 )
@@ -70,6 +74,8 @@ class VehicleCatalogService:
         vid = vehicle_id or self._active_id
         data = self._read_profile(vid)
         data["active"] = vid == self._active_id
+        data["capabilities"] = normalize_capabilities(data)
+        data["capability_banner"] = capability_banner(data)
         return data
 
     def active_id(self) -> str:

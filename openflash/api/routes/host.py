@@ -2,16 +2,25 @@
 
 from __future__ import annotations
 
+import io
 import socket
+from typing import Literal
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi.responses import Response
+from pydantic import BaseModel, Field
 
 from openflash import __version__
 from openflash.api.deps import get_state
 from openflash.config import settings
 from openflash.hardware.discovery import discover_ports, identify_elm_candidates, identify_vlinker_candidates
+from openflash.services import public_access
 
 router = APIRouter()
+
+
+class PublicBaseBody(BaseModel):
+    url: str = Field(default="", description="https://….trycloudflare.com or empty to clear")
 
 
 def _lan_ipv4() -> list[str]:
@@ -50,6 +59,14 @@ def host_info(request: Request):
     ips = _lan_ipv4()
     port = request.url.port or settings.port
     phone_urls = [f"http://{ip}:{port}/m" for ip in ips]
+    scout_urls = [f"http://{ip}:{port}/m#scout" for ip in ips]
+    public_base = public_access.get_public_base_url()
+    public_scout = public_access.scout_url()
+    public_phone = public_access.phone_url()
+    if public_scout:
+        scout_urls = [public_scout] + scout_urls
+    if public_phone:
+        phone_urls = [public_phone] + phone_urls
     status = getattr(conn.status, "value", str(conn.status))
     connected = status in {"connected", "monitoring", "simulation"}
     monitoring = status == "monitoring"
@@ -62,6 +79,7 @@ def host_info(request: Request):
         "monitoring": monitoring,
         "lighting_map_ready": len(configured) > 0,
         "vehicle_tx_armed": bool(st.vehicle.status()["arm"]["armed"]),
+        "public_tunnel": bool(public_base),
     }
     adapter = conn.adapter
     return {
@@ -71,7 +89,11 @@ def host_info(request: Request):
         "port": settings.port,
         "lan_ips": ips,
         "phone_urls": phone_urls,
+        "scout_urls": scout_urls,
         "desktop_urls": [f"http://{ip}:{port}/" for ip in ips],
+        "public_base_url": public_base or None,
+        "public_scout_url": public_scout,
+        "public_phone_url": public_phone,
         "password_required": checklist["password_gate"],
         "ports": {
             "count": len(ports),
@@ -92,7 +114,77 @@ def host_info(request: Request):
         },
         "checklist": checklist,
         "next_steps": _next_steps(checklist),
+        "github_pages_hint": "https://sssamiam2-prog.github.io/openflash/",
     }
+
+
+@router.post("/host/public-base")
+def set_public_base(body: PublicBaseBody):
+    try:
+        url = public_access.set_public_base_url(body.url)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {
+        "public_base_url": url or None,
+        "public_scout_url": public_access.scout_url(),
+        "public_phone_url": public_access.phone_url(),
+    }
+
+
+@router.get("/host/qr")
+def host_qr(
+    request: Request,
+    target: Literal["scout", "phone", "desktop"] = Query(default="scout"),
+    ip: str | None = Query(default=None, description="Optional LAN IP; default first non-loopback"),
+):
+    """PNG QR code that opens the phone / Scout UI on this host."""
+    try:
+        import qrcode
+    except ImportError as exc:
+        raise HTTPException(
+            status_code=500,
+            detail="qrcode package not installed — run: pip install 'qrcode[pil]'",
+        ) from exc
+
+    # Prefer public tunnel URL so QR works off the home Wi‑Fi
+    public = public_access.get_public_base_url()
+    if public and not ip:
+        if target == "scout":
+            url = f"{public}/m#scout"
+        elif target == "desktop":
+            url = f"{public}/"
+        else:
+            url = f"{public}/m"
+    else:
+        ips = _lan_ipv4()
+        if ip:
+            if ip not in ips and not ip.startswith("127."):
+                ips = [ip] + ips
+            elif ip in ips:
+                ips = [ip] + [x for x in ips if x != ip]
+        if not ips:
+            ips = ["127.0.0.1"]
+
+        port = request.url.port or settings.port
+        chosen = ips[0]
+        if target == "scout":
+            url = f"http://{chosen}:{port}/m#scout"
+        elif target == "desktop":
+            url = f"http://{chosen}:{port}/"
+        else:
+            url = f"http://{chosen}:{port}/m"
+
+    img = qrcode.make(url, border=2)
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return Response(
+        content=buf.getvalue(),
+        media_type="image/png",
+        headers={
+            "Cache-Control": "no-store",
+            "X-OpenFlash-QR-URL": url,
+        },
+    )
 
 
 def _next_steps(checklist: dict[str, bool]) -> list[str]:
@@ -111,6 +203,11 @@ def _next_steps(checklist: dict[str, bool]) -> list[str]:
         )
     if checklist["lighting_map_ready"] and not checklist["vehicle_tx_armed"]:
         steps.append("Arm Vehicle control (checkboxes) only after verifying frames on YOUR truck.")
+    if not checklist.get("public_tunnel"):
+        steps.append(
+            "Off-network Light Scout: run scripts/Start-PublicTunnel.ps1 (Cloudflare) then scan the QR — "
+            "or paste the tunnel HTTPS URL under Public access."
+        )
     if not steps:
-        steps.append("Ready — phone UI is at /m on this PC’s Wi‑Fi IP; lighting TX can be armed if intended.")
+        steps.append("Ready — phone UI is at /m (LAN or public tunnel); lighting TX can be armed if intended.")
     return steps

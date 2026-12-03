@@ -1,0 +1,13 @@
+{
+  "vehicle": "ford_f150_2019",
+  "bcm_request_id": "726",
+  "bcm_response_id": "72E",
+  "notes": [
+    "Use CAN lab → Light Discovery: (1) Safe support scan, (2) Flash test with Mark HIT per lamp.",
+    "returnControl / safe scan should not light lamps; flash_test briefly energizes IOControl.",
+    "flash_confirmed + assignments are written by Light Discovery after you confirm on-car.",
+    "Enable a channel only after you confirm the DID drives the expected lamp on YOUR truck."
+  ],
+  "discovered": [],
+  "assignments": {}
+}

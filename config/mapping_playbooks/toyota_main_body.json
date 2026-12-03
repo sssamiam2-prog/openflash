@@ -1,0 +1,80 @@
+{
+  "id": "toyota_main_body",
+  "title": "Toyota Camry / RAV4 — self-map exterior lights",
+  "applies_to": ["toyota_camry_2023_2028", "toyota_rav4_2023_2028"],
+  "status": "no_public_tx_map",
+  "verdict": "No complete public OBD flasher map was found for Camry/RAV4. OpenFlash will map it on YOUR car using the steps below.",
+  "research_findings": [
+    "opendbc (commaai) documents STEERING_LEVERS at hex 0x614 (decimal 1556) with TURN_SIGNALS + HAZARD_LIGHT — used by openpilot to READ blinkers, not a published TX flasher map.",
+    "Do not confuse with decimal 614 (hex 0x266) STEERING_IPAS — that is park-assist steering, not lighting.",
+    "Independent 2023 RAV4 capture reported 0x614 byte3: 0x30 idle, 0x10 left, 0x20 right, 0x38 hazards — TX effect on lamps is unverified in OpenFlash.",
+    "LIGHT_STALK hex 0x622 (decimal 1570) carries park/low/high/fog bits in DBC; may be status and/or stalk — must be proven per car.",
+    "Techstream Main Body Active Test can drive Headlight Relay, Hi beam, Fog, Taillight, Turn circuit — that traffic is the gold capture for headlights.",
+    "Modern Toyota body modules often sit behind CGW; diagnostic path uses 0x750/0x758 with module address (Main Body commonly 0x40) — not Ford-style 0x726 UDS.",
+    "Z-Flash and major OBD flasher catalogs do not list Toyota Camry/RAV4. No ready-made public TX map exists."
+  ],
+  "hardware": [
+    "ELM327/vLinker on HS-CAN (OBD pins 6/14, 500 kbit/s)",
+    "Key IG ON / READY",
+    "Optional: Techstream or compatible Toyota diagnostic tool for Active Test capture"
+  ],
+  "phases": [
+    {
+      "id": "watch_turns",
+      "name": "1. Watch turn stalk on HS",
+      "goal": "Confirm 0x614 (or nearby) changes with left/right/hazard",
+      "steps": [
+        "Select Camry or RAV4 in Lighting (preview only).",
+        "Connect adapter, set bus HS-CAN, Start monitor.",
+        "CAN lab → Snapshot with turns OFF.",
+        "Turn left ON → Show what changed. Note IDs (expect 614).",
+        "Repeat for right and hazards. Save captures under data/toyota_map/."
+      ],
+      "watch_ids": ["614", "622", "699"]
+    },
+    {
+      "id": "tx_probe_turns",
+      "name": "2. TX-probe turn candidates (private property)",
+      "goal": "Prove whether spoofing 0x614 actually flashes lamps vs only meter indicators",
+      "steps": [
+        "With key ON, assign a captured 614 ON frame to turn_l via Advanced → Assign frame.",
+        "Temporarily enable research TX only after reading the risk acknowledgements.",
+        "Send ON for 2 seconds, then OFF. Watch front/rear turn lamps — not just the dash.",
+        "If lamps move: save as verified stalk map. If only dash/chimes: abandon stalk spoof; go to Active Test phase."
+      ],
+      "caution": "Do not flood the bus. One candidate at a time. Stop if DTCs or weird behavior appear."
+    },
+    {
+      "id": "active_test_capture",
+      "name": "3. Capture Main Body Active Test (best for headlights)",
+      "goal": "Record dealer-style diagnostic frames that force Headlight Relay / Hi / Fog / Tail",
+      "steps": [
+        "Connect Techstream (or equivalent) AND OpenFlash monitor on a Y-splitter if your adapters allow safe sharing — or capture with a second sniffer.",
+        "Body Electrical → Main Body → Active Test: Headlight Relay, Head Light Hi, Front Fog, Taillight, Turn signal as available.",
+        "For each Active Test ON/OFF, Snapshot → Show what changed on HS (and note 0x750/0x758 diagnostic frames).",
+        "Save request/response pairs into config/vehicles/<id>/captured_diag.json.",
+        "Replay those frames from OpenFlash research TX to confirm lamp control without Techstream."
+      ]
+    },
+    {
+      "id": "publish_profile",
+      "name": "4. Promote to live profile",
+      "goal": "Only after on-car TX proof",
+      "steps": [
+        "Write verified frames into a vehicle lighting map (not Ford 0x083).",
+        "Set capabilities.obd_lighting_tx=true and list supported_channels.",
+        "Keep unverified channels in partial_channels with notes."
+      ]
+    }
+  ],
+  "candidate_frames": {
+    "notes": "From public RAV4 research + opendbc — UNVERIFIED for OpenFlash TX. Base bytes vary by car; capture your idle frame first.",
+    "can_id": "614",
+    "examples": [
+      {"label": "idle_example", "data_hex": "29 00 62 30 00 01 72 5C", "channel": null},
+      {"label": "turn_l_candidate", "data_hex": "29 00 62 10 00 01 72 5C", "channel": "turn_l"},
+      {"label": "turn_r_candidate", "data_hex": "29 00 62 20 00 01 72 5C", "channel": "turn_r"},
+      {"label": "hazard_candidate", "data_hex": "29 00 62 38 00 01 72 5C", "channel": "turn_l"}
+    ]
+  }
+}

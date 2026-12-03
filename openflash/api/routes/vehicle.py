@@ -1,7 +1,7 @@
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from openflash.api.deps import get_state
 from openflash.models.vehicle_control import GestureConfig, LightingCanMap, VehicleArmRequest
@@ -26,6 +26,16 @@ class AssignFrameBody(BaseModel):
     extended: bool = False
     replace: bool = True
     comment: str = ""
+
+
+class AssignUdsBody(BaseModel):
+    channel: str
+    did_hex: str
+    enable: bool = True
+
+
+class ProbeBody(BaseModel):
+    limit: int = Field(default=80, ge=1, le=400)
 
 
 @router.get("/vehicle")
@@ -104,3 +114,32 @@ def assign_map_frame(body: AssignFrameBody):
         "map": updated.model_dump(mode="json"),
         "status": get_state().vehicle.status(),
     }
+
+
+@router.post("/vehicle/lighting-map/assign-uds")
+def assign_uds_did(body: AssignUdsBody):
+    try:
+        updated = get_state().vehicle.assign_uds_did(
+            channel=body.channel,
+            did_hex=body.did_hex,
+            enable=body.enable,
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {
+        "map": updated.model_dump(mode="json"),
+        "status": get_state().vehicle.status(),
+    }
+
+
+@router.post("/vehicle/bcm/probe-dids")
+def probe_bcm_dids(body: ProbeBody):
+    try:
+        result = get_state().vehicle.probe_bcm_dids(limit=body.limit)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"probe": result, "status": get_state().vehicle.status()}

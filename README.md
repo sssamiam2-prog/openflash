@@ -29,22 +29,28 @@ That starts OpenFlash on this PC at `0.0.0.0:8080`, prints your phone Wi‑Fi UR
 
 1. **Laptop:** plug USB OBD, or pair Bluetooth OBD (vLinker FD BT 3.0) in Windows Settings → COM port appears  
 2. **OpenFlash:** Refresh ports → Connect (vLinker FD / ELM / Auto) → Start monitor  
-3. **Phone (same Wi‑Fi):** open the Phone URL shown in the Connection panel (`http://<pc-ip>:8080/m`)  
-4. **Lighting TX (optional):** click a monitor frame → Vehicle control → Assign to a channel ON/OFF → Arm only after verifying on YOUR truck  
+3. **Phone (same Wi‑Fi):** scan the QR in Connection, or open `http://<pc-ip>:8080/m#scout`  
+4. **Phone (any network):** keep OpenFlash running on the laptop with OBD plugged in, then run `scripts\Start-PublicTunnel.ps1` (Cloudflare). Scan the updated QR — Light Scout works off Wi‑Fi.  
+5. **Lighting TX (optional):** click a monitor frame → Vehicle control → Assign to a channel ON/OFF → Arm only after verifying on YOUR truck  
 
-Cloud/Render URL is UI-only — it cannot talk to a dongle on your desk.
+**Important:** OBD always stays on the laptop/Pi. GitHub Pages / Render can host UI or a Scout launcher, but they cannot talk to a dongle on your desk unless the laptop is reached through a tunnel.
 
 ### Access password
 
 - **Local launcher:** unlocked by default  
 - **Render / published:** set `OPENFLASH_ACCESS_PASSWORD=1041` (already in `render.yaml`)
 
-### Deploy (Render)
+### Hosting
 
-Private repo: [github.com/sssamiam2-prog/openflash](https://github.com/sssamiam2-prog/openflash)
+| Piece | Where | Role |
+| --- | --- | --- |
+| Source | [github.com/sssamiam2-prog/openflash](https://github.com/sssamiam2-prog/openflash) | Code + issues |
+| Light Scout launcher | GitHub Pages (`docs/`) | Bookmarkable entry; paste tunnel/LAN URL |
+| Live OBD + discovery | Your laptop (`0.0.0.0:8080`) | Real CAN / BCM work |
+| Off-LAN reachability | Cloudflare quick tunnel | Phone ↔ laptop from cellular / other Wi‑Fi |
+| Optional cloud UI | [Deploy to Render](https://render.com/deploy?repo=https://github.com/sssamiam2-prog/openflash) | Simulation / UI only |
 
-One-click Blueprint deploy: [Deploy to Render](https://render.com/deploy?repo=https://github.com/sssamiam2-prog/openflash)  
-(Sign in with GitHub, approve repo access, then create the service.)
+Public tunnel: install `winget install Cloudflare.cloudflared`, start OpenFlash, then `.\scripts\Start-PublicTunnel.ps1`. The script registers the HTTPS URL so the desktop QR opens Scout on any network.
 
 ### Vgate vLinker FD BT 3.0
 

@@ -15,9 +15,9 @@
     <header class="m-brand">
       <div>
         <h1>Open<span>Flash</span></h1>
-        <p>Phone control · vLinker FD via host</p>
+        <p>Phone control · OBD stays on the laptop</p>
       </div>
-      <div class="chip">Read-only</div>
+      <div class="chip" id="modeChip">Wi‑Fi</div>
     </header>
 
     <div class="banner" id="btBanner">
@@ -30,6 +30,9 @@
         <div class="status"><span class="dot" id="statusDot"></span><span id="statusText">checking…</span></div>
         <div class="pills" id="hostPills"></div>
         <p class="hint" id="hostHint">This phone talks to the OpenFlash host on your laptop/Pi. Pair Bluetooth OBD in Windows (not on the phone). USB OBD plugs into the host.</p>
+        <label for="apiBaseInput">Laptop / tunnel URL (off Wi‑Fi)</label>
+        <input id="apiBaseInput" placeholder="https://xxxx.trycloudflare.com or leave blank on LAN" />
+        <button class="btn secondary" id="btnSaveApiBase" type="button" style="width:100%">Save host URL</button>
       </div>
 
       <div class="card">
@@ -115,6 +118,88 @@
       </div>
     </section>
 
+    <section class="view" id="view-scout">
+      <div class="card scout-hero">
+        <h2>Light Scout</h2>
+        <p class="hint" style="margin-top:0">OBD stays on the laptop. Phone sends a trigger, you walk the truck and report what flashed.</p>
+        <div class="scout-status" id="scoutStatus">
+          <strong id="scoutDid">—</strong>
+          <span id="scoutMsg">Start a session, then send a trigger.</span>
+        </div>
+        <div class="pills" id="scoutPills" style="margin:0.55rem 0"></div>
+        <label class="check"><input type="checkbox" id="scoutAckRisk" /> Risk: discovery TX OK</label>
+        <label class="check"><input type="checkbox" id="scoutAckLegal" /> Legal: my responsibility</label>
+        <label class="check"><input type="checkbox" id="scoutAutoPulse" checked /> After I report, send the next trigger</label>
+        <div class="row" style="margin-top:0.45rem">
+          <div>
+            <label for="scoutRepeats">Flashes per trigger</label>
+            <select id="scoutRepeats">
+              <option value="1">1×</option>
+              <option value="2">2×</option>
+              <option value="3" selected>3× on/off</option>
+              <option value="4">4×</option>
+            </select>
+          </div>
+          <div>
+            <label for="scoutHold">On time</label>
+            <select id="scoutHold">
+              <option value="350">0.35 s</option>
+              <option value="500" selected>0.5 s</option>
+              <option value="800">0.8 s</option>
+              <option value="1200">1.2 s</option>
+            </select>
+          </div>
+        </div>
+        <div class="row" style="margin-top:0.35rem">
+          <button class="btn secondary" id="scoutSafe" type="button">1. Safe scan</button>
+          <button class="btn accent" id="scoutStart" type="button">2. Start session</button>
+        </div>
+        <div class="row" style="margin-top:0.4rem">
+          <button class="btn accent" id="scoutPulse" type="button">Send trigger</button>
+          <button class="btn danger" id="scoutStop" type="button">Stop</button>
+        </div>
+      </div>
+
+      <div class="card" id="scoutReportCard">
+        <h2>3. What did you see?</h2>
+        <p class="hint" id="scoutAwait" style="margin-top:0">Send a trigger first, then walk around and watch for a lamp flashing on/off.</p>
+        <label for="scoutLampSelect">Which light flashed?</label>
+        <select id="scoutLampSelect" disabled>
+          <option value="">— choose —</option>
+          <option value="__none__">No flash observed</option>
+          <optgroup label="Front">
+            <option value="turn_l">Left turn</option>
+            <option value="turn_r">Right turn</option>
+            <option value="high_beam_l">High beam left</option>
+            <option value="high_beam_r">High beam right</option>
+            <option value="headlight_l">Low beam left</option>
+            <option value="headlight_r">Low beam right</option>
+            <option value="fog_l">Fog left</option>
+            <option value="fog_r">Fog right</option>
+            <option value="park_l">Park / marker left</option>
+            <option value="park_r">Park / marker right</option>
+            <option value="drl_l">DRL left</option>
+            <option value="drl_r">DRL right</option>
+          </optgroup>
+          <optgroup label="Rear">
+            <option value="brake">Brake</option>
+            <option value="reverse">Reverse</option>
+            <option value="fog_rear">Rear fog</option>
+            <option value="cargo">Cargo / bed</option>
+            <option value="turn_l">Left turn (rear)</option>
+            <option value="turn_r">Right turn (rear)</option>
+          </optgroup>
+        </select>
+        <button class="btn accent" id="scoutConfirm" type="button" disabled style="width:100%;margin-top:0.35rem">Confirm observation</button>
+        <button class="btn secondary" id="scoutReplay" type="button" disabled style="width:100%;margin-top:0.4rem">Replay same trigger</button>
+      </div>
+
+      <div class="card">
+        <h2>Mapped this session</h2>
+        <pre class="scout-hits" id="scoutHits">None yet.</pre>
+      </div>
+    </section>
+
     <section class="view" id="view-horn">
       <div class="card">
         <h2>Horn / siren</h2>
@@ -137,13 +222,14 @@
 
   <nav class="nav" aria-label="Primary">
     <button type="button" class="active" data-view="link">Link</button>
-    <button type="button" data-view="monitor">Monitor</button>
+    <button type="button" data-view="scout">Scout</button>
     <button type="button" data-view="lights">Lights</button>
-    <button type="button" data-view="horn">Horn</button>
+    <button type="button" data-view="monitor">Monitor</button>
+    <button type="button" data-view="horn">More</button>
   </nav>
 
-  <script src="/static/js/truck-views.js?v=7"></script>
-  <script src="/static/js/horn-audio.js?v=7"></script>
-  <script src="/static/js/mobile.js?v=7"></script>
+  <script src="/static/js/truck-views.js?v=10"></script>
+  <script src="/static/js/horn-audio.js?v=10"></script>
+  <script src="/static/js/mobile.js?v=10"></script>
 </body>
 </html>

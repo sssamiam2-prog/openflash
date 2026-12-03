@@ -2,6 +2,23 @@
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => [...document.querySelectorAll(s)];
 
+  // When Light Scout is opened from GitHub Pages (or another origin), set ?host=https://your-tunnel
+  // so API/WebSocket calls hit the laptop tunnel instead of github.io.
+  const API_BASE = (() => {
+    const params = new URLSearchParams(location.search);
+    const q = params.get("host") || params.get("api");
+    if (q) {
+      try {
+        localStorage.setItem("openflash_api_base", String(q).replace(/\/$/, ""));
+      } catch { /* ignore */ }
+    }
+    try {
+      return (localStorage.getItem("openflash_api_base") || "").replace(/\/$/, "");
+    } catch {
+      return "";
+    }
+  })();
+
   const state = {
     connected: false,
     monitoring: false,
@@ -9,6 +26,9 @@
     messages: [],
     truckView: "front",
     vehicleName: "2019 Ford F-150 Lariat",
+    discovery: null,
+    wake: null,
+    apiBase: API_BASE,
   };
 
   function syncLightBounds() {
@@ -67,15 +87,26 @@
   }
 
   async function api(path, opts = {}) {
-    const res = await fetch(`/api${path}`, {
+    const res = await fetch(`${state.apiBase}/api${path}`, {
       headers: { "Content-Type": "application/json", ...(opts.headers || {}) },
+      credentials: state.apiBase ? "include" : "same-origin",
       ...opts,
     });
     const text = await res.text();
     let data = null;
     try { data = text ? JSON.parse(text) : null; } catch { data = { raw: text }; }
-    if (!res.ok) throw new Error((data && data.detail) || res.statusText);
+    if (!res.ok) throw new Error((data && (data.detail || data.raw)) || res.statusText);
     return data;
+  }
+
+  function wsUrl() {
+    if (state.apiBase) {
+      const u = new URL(state.apiBase);
+      const proto = u.protocol === "https:" ? "wss" : "ws";
+      return `${proto}://${u.host}/ws/live`;
+    }
+    const proto = location.protocol === "https:" ? "wss" : "ws";
+    return `${proto}://${location.host}/ws/live`;
   }
 
   function setConn(conn) {
@@ -242,9 +273,104 @@
     };
   }
 
+  function buzz(ms = 180) {
+    try { if (navigator.vibrate) navigator.vibrate(ms); } catch { /* ignore */ }
+  }
+
+  async function keepAwake(on) {
+    try {
+      if (!on) {
+        if (state.wake) { await state.wake.release(); state.wake = null; }
+        return;
+      }
+      if (navigator.wakeLock && !state.wake) {
+        state.wake = await navigator.wakeLock.request("screen");
+        state.wake.addEventListener("release", () => { state.wake = null; });
+      }
+    } catch { /* unsupported / denied */ }
+  }
+
+  function renderScout(d) {
+    state.discovery = d || null;
+    const didEl = $("#scoutDid");
+    const msgEl = $("#scoutMsg");
+    const awaitEl = $("#scoutAwait");
+    const statusBox = $("#scoutStatus");
+    const pills = $("#scoutPills");
+    const hitsEl = $("#scoutHits");
+    const lampSel = $("#scoutLampSelect");
+    const confirmBtn = $("#scoutConfirm");
+    const replayBtn = $("#scoutReplay");
+    if (!didEl) return;
+
+    const awaiting = !!(d && d.awaiting_mark);
+    const cur = d && d.current ? `0x${d.current.did_hex}` : "—";
+    const last = d && d.last_pulse ? d.last_pulse.did_hex : null;
+    didEl.textContent = awaiting && last ? `0x${last}` : cur;
+    msgEl.textContent = (d && d.message) || "Start a session, then send a trigger.";
+    if (statusBox) statusBox.classList.toggle("awaiting", awaiting);
+    if (awaitEl) {
+      awaitEl.textContent = awaiting
+        ? "Watch the truck. Choose the lamp that flashed on/off, or No flash observed — then Confirm."
+        : (d && d.active ? "Ready — tap Send trigger, then walk around the vehicle." : "Session idle — run Safe scan, then Start session.");
+    }
+    if (pills) {
+      pills.innerHTML = [
+        d && d.active ? "active" : "idle",
+        d && d.mode ? d.mode : "",
+        d ? `${d.queue_index || 0}/${d.queue_total || 0}` : "",
+        awaiting ? "REPORT WHAT YOU SAW" : "",
+      ].filter(Boolean).map((t) => `<span class="pill">${t}</span>`).join("");
+    }
+    if (hitsEl) {
+      const hits = (d && d.hits) || [];
+      hitsEl.textContent = hits.length
+        ? hits.map((h) => `${h.did_hex}${h.channel ? " → " + h.channel : ""}`).join("\n")
+        : "None yet.";
+    }
+    const canReport = !!(d && d.active && awaiting && d.mode === "flash_test");
+    if (lampSel) {
+      lampSel.disabled = !canReport;
+      if (!canReport) lampSel.value = "";
+    }
+    if (confirmBtn) confirmBtn.disabled = !canReport;
+    if (replayBtn) replayBtn.disabled = !canReport;
+    const chip = $("#modeChip");
+    if (chip) chip.textContent = awaiting ? "Watch!" : (d && d.active ? "Scout" : "Wi‑Fi");
+    if (awaiting) buzz(120);
+    keepAwake(!!(d && d.active));
+  }
+
+  function scoutAcks() {
+    return {
+      acknowledge_risk: !!$("#scoutAckRisk")?.checked,
+      acknowledge_legal: !!$("#scoutAckLegal")?.checked,
+    };
+  }
+
+  async function scoutMark(result, channel) {
+    const body = {
+      result,
+      channel: channel || null,
+      auto_pulse_next: !!$("#scoutAutoPulse")?.checked,
+      notes: "Marked from phone Light Scout",
+    };
+    renderScout(await api("/discovery/mark", { method: "POST", body: JSON.stringify(body) }));
+  }
+
+  function showView(name) {
+    $$(".nav button").forEach((b) => b.classList.toggle("active", b.dataset.view === name));
+    $$(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${name}`));
+    if (name === "scout") {
+      api("/discovery").then(renderScout).catch(() => {});
+      location.hash = "scout";
+    } else if (location.hash === "#scout" && name !== "scout") {
+      history.replaceState(null, "", location.pathname + location.search);
+    }
+  }
+
   function connectWs() {
-    const proto = location.protocol === "https:" ? "wss" : "ws";
-    const ws = new WebSocket(`${proto}://${location.host}/ws/live`);
+    const ws = new WebSocket(wsUrl());
     ws.onmessage = (ev) => {
       const msg = JSON.parse(ev.data);
       if (msg.connection) setConn(msg.connection);
@@ -255,6 +381,7 @@
       }
       if (msg.lighting) renderLights(msg.lighting);
       if (msg.horn) renderHorn(msg.horn);
+      if (msg.discovery) renderScout(msg.discovery);
       if (msg.simulation) {
         state.sim = !!msg.simulation.running;
         $("#btnSim").textContent = state.sim ? "Stop sim" : "Sim network";
@@ -265,12 +392,11 @@
 
   // Nav
   $$(".nav button").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      $$(".nav button").forEach((b) => b.classList.remove("active"));
-      $$(".view").forEach((v) => v.classList.remove("active"));
-      btn.classList.add("active");
-      $(`#view-${btn.dataset.view}`).classList.add("active");
-    });
+    btn.addEventListener("click", () => showView(btn.dataset.view));
+  });
+  if (location.hash === "#scout") showView("scout");
+  window.addEventListener("hashchange", () => {
+    if (location.hash === "#scout") showView("scout");
   });
 
   $("#btnRefresh").onclick = () => refreshPorts().catch((e) => alert(e.message));
@@ -330,8 +456,121 @@
 
   window.addEventListener("resize", () => syncLightBounds());
 
+  const scoutSafe = $("#scoutSafe");
+  if (scoutSafe) {
+    scoutSafe.onclick = async () => {
+      try {
+        const acks = scoutAcks();
+        let d = await api("/discovery/start", {
+          method: "POST",
+          body: JSON.stringify({
+            ...acks,
+            mode: "return_control",
+            source: "candidates",
+            limit: 40,
+          }),
+        });
+        renderScout(d);
+        d = await api("/discovery/batch", { method: "POST", body: JSON.stringify({ max_steps: 40 }) });
+        renderScout(d);
+        alert(`Safe scan done. Support hits: ${(d.hits || []).length}. Now Start flash.`);
+      } catch (e) { alert(e.message || String(e)); }
+    };
+  }
+  function scoutRepeats() {
+    return Number($("#scoutRepeats")?.value || 3);
+  }
+
+  const scoutStart = $("#scoutStart");
+  if (scoutStart) {
+    scoutStart.onclick = async () => {
+      try {
+        const d = await api("/discovery/start", {
+          method: "POST",
+          body: JSON.stringify({
+            ...scoutAcks(),
+            mode: "flash_test",
+            source: "discovered",
+            limit: 40,
+            hold_ms: Number($("#scoutHold")?.value || 500),
+          }),
+        });
+        renderScout(d);
+        buzz(80);
+      } catch (e) { alert(e.message || String(e)); }
+    };
+  }
+  const scoutPulse = $("#scoutPulse");
+  if (scoutPulse) {
+    scoutPulse.onclick = async () => {
+      try {
+        renderScout(await api("/discovery/pulse", {
+          method: "POST",
+          body: JSON.stringify({ repeats: scoutRepeats() }),
+        }));
+        buzz(200);
+      } catch (e) { alert(e.message || String(e)); }
+    };
+  }
+  const scoutStop = $("#scoutStop");
+  if (scoutStop) {
+    scoutStop.onclick = async () => {
+      try {
+        renderScout(await api("/discovery/stop", { method: "POST", body: "{}" }));
+        keepAwake(false);
+      } catch (e) { alert(e.message || String(e)); }
+    };
+  }
+  const scoutConfirm = $("#scoutConfirm");
+  if (scoutConfirm) {
+    scoutConfirm.onclick = async () => {
+      const val = $("#scoutLampSelect")?.value || "";
+      if (!val) {
+        alert("Choose a lamp from the list, or “No flash observed”.");
+        return;
+      }
+      try {
+        if (val === "__none__") await scoutMark("miss");
+        else await scoutMark("hit", val);
+        if ($("#scoutLampSelect")) $("#scoutLampSelect").value = "";
+      } catch (e) { alert(e.message || String(e)); }
+    };
+  }
+  const scoutReplay = $("#scoutReplay");
+  if (scoutReplay) {
+    scoutReplay.onclick = async () => {
+      try {
+        renderScout(await api("/discovery/replay", {
+          method: "POST",
+          body: JSON.stringify({ repeats: scoutRepeats() }),
+        }));
+        buzz(200);
+      } catch (e) { alert(e.message || String(e)); }
+    };
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && state.discovery && state.discovery.active) {
+      keepAwake(true);
+    }
+  });
+
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("/static/sw.js").catch(() => {});
+  }
+
+  const apiBaseInput = $("#apiBaseInput");
+  if (apiBaseInput) apiBaseInput.value = state.apiBase || "";
+  const btnSaveApiBase = $("#btnSaveApiBase");
+  if (btnSaveApiBase) {
+    btnSaveApiBase.onclick = () => {
+      const v = (apiBaseInput?.value || "").trim().replace(/\/$/, "");
+      try {
+        if (v) localStorage.setItem("openflash_api_base", v);
+        else localStorage.removeItem("openflash_api_base");
+      } catch { /* ignore */ }
+      location.href = v ? `${location.pathname}?host=${encodeURIComponent(v)}${location.hash}` : `${location.pathname}${location.hash}`;
+    };
   }
 
   Promise.all([
@@ -340,9 +579,10 @@
     refreshPorts(),
     refreshPatterns(),
     refreshHornPatterns(),
+    api("/discovery").then(renderScout).catch(() => {}),
   ]).catch((e) => {
     $("#statusText").textContent = "host offline";
-    $("#hostHint").textContent = e.message;
+    $("#hostHint").textContent = e.message + (state.apiBase ? "" : " — if you are off Wi‑Fi, paste the tunnel URL above.");
   });
   connectWs();
 })();

@@ -168,6 +168,7 @@ class ConnectionService:
     def start_monitor(self) -> ConnectionState:
         if not self.adapter or not self.adapter.connected:
             raise RuntimeError("Not connected")
+        self.monitor.clear()
         self.adapter.start_monitor()
         if self.state.adapter and self.state.adapter.adapter_type == "mock":
             self.state.status = ConnectionStatus.SIMULATION

@@ -5,7 +5,7 @@
   "model": "Taurus Police Interceptor",
   "years": "2013-2019",
   "body": "police_sedan",
-  "preferred_bus": "MS-CAN",
+  "preferred_bus": "HS-CAN",
   "images": {
     "front": "/static/img/vehicles/ford_taurus_police/front.jpg",
     "side": "/static/img/vehicles/ford_taurus_police/side.jpg",
@@ -349,6 +349,26 @@
         "s": 7,
         "c": "#f5f8ff"
       }
+    ]
+  },
+  "capabilities": {
+    "obd_lighting_tx": false,
+    "status": "research",
+    "summary": "No public open OBD map for Police Taurus lighting. Treat warn lights as upfitter I/O; factory lamps require on-car self-mapping.",
+    "preferred_bus": "HS-CAN",
+    "supported_channels": [],
+    "mapping_playbook": "ford_police_upfitter",
+    "limitations": [
+      "Legacy police lighting is usually hardwired or fleet-module controlled.",
+      "Ford police modifier guidance still forbids CAN splicing for equipment.",
+      "OpenFlash will not claim OBD TX of police warn packages without a verified capture."
+    ],
+    "research_notes": [
+      "Same split as Interceptor Utility: Goal A = factory stalk map via Snapshot/diff; Goal B = police connectors / controller.",
+      "Do not reuse F-150 payloads blindly on this platform."
+    ],
+    "next_steps": [
+      "Open Mapping Lab \u2192 Ford Police playbook and pick Goal A or Goal B."
     ]
   }
 }

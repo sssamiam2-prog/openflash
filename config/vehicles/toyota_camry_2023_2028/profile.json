@@ -325,5 +325,29 @@
         "c": "#f5f8ff"
       }
     ]
+  },
+  "capabilities": {
+    "obd_lighting_tx": false,
+    "status": "preview_only",
+    "summary": "No public Camry OBD TX lighting map found. OpenFlash ships a self-mapping playbook (watch 0x614 / 0x622, then capture Main Body Active Test).",
+    "preferred_bus": "HS-CAN",
+    "supported_channels": [],
+    "mapping_playbook": "toyota_main_body",
+    "limitations": [
+      "opendbc STEERING_LEVERS 0x614 and LIGHT_STALK 0x622 are READ maps used by openpilot \u2014 not a verified lamp TX profile.",
+      "Techstream Main Body Active Tests prove diagnostic lamp control exists; those frames must be captured on-car.",
+      "Central Gateway (CGW) may filter spoofed body frames from the OBD port.",
+      "Z-Flash and similar catalogs do not list Toyota Camry."
+    ],
+    "research_notes": [
+      "Hex 0x614 = decimal 1556 STEERING_LEVERS (turns/hazard). Decimal 614 / hex 0x266 is STEERING_IPAS \u2014 not lighting.",
+      "Independent RAV4 captures suggest 0x614 byte patterns for L/R/hazard; Camry must be re-proven before Arm.",
+      "Gold path for headlights: capture Main Body Active Test traffic on 0x750/0x758."
+    ],
+    "next_steps": [
+      "Open Mapping Lab \u2192 Toyota playbook.",
+      "Snapshot OFF \u2192 stalk ON \u2192 Show what changed on HS-CAN.",
+      "Do not arm Ford 0x083 maps on this vehicle."
+    ]
   }
 }

@@ -1,40 +1,146 @@
 {
   "vehicle": "2019_ford_f150_lariat",
   "notes": [
-    "TEMPLATE — verify every frame on YOUR truck before arming vehicle TX.",
-    "Capture steering-wheel and lighting traffic with OpenFlash monitor / FORScan, then fill can_id + data.",
-    "Empty channel maps mean that channel is preview-only until configured.",
-    "MS-CAN is typical for Ford body / lighting; use vLinker FD software MS-CAN switch.",
+    "HS-CAN required (ATSP6). Physical adapter switch must be on HS.",
+    "Turns + high beams: Steering_Data_FD1 0x083 stalk spoof (TX-verified turns; highs from opendbc bit layout).",
+    "Park / fog / low beam: headlamp switch is LIN→BCM — use UDS IOControl DIDs in uds.channels once discovered.",
+    "Do not re-enable old 3B3/41D park-fog 'captures' — they were status/chime noise, not lamp commands.",
     "Illegal use of emergency-style lighting on public roads is your responsibility."
   ],
-  "preferred_bus": "MS-CAN",
+  "preferred_bus": "HS-CAN",
   "tx_interval_ms": 40,
-  "channels": {
-    "headlight_l": { "on": [], "off": [] },
-    "headlight_r": { "on": [], "off": [] },
-    "high_beam_l": { "on": [], "off": [] },
-    "high_beam_r": { "on": [], "off": [] },
-    "turn_l": { "on": [], "off": [] },
-    "turn_r": { "on": [], "off": [] },
-    "fog_l": { "on": [], "off": [] },
-    "fog_r": { "on": [], "off": [] },
-    "fog_rear": { "on": [], "off": [] },
-    "brake": { "on": [], "off": [] },
-    "reverse": { "on": [], "off": [] },
-    "backup_camera": { "on": [], "off": [] },
-    "drl_l": { "on": [], "off": [] },
-    "drl_r": { "on": [], "off": [] },
-    "park_l": { "on": [], "off": [] },
-    "park_r": { "on": [], "off": [] },
-    "side_marker_l": { "on": [], "off": [] },
-    "side_marker_r": { "on": [], "off": [] },
-    "cargo": { "on": [], "off": [] },
-    "bed": { "on": [], "off": [] }
+  "stalk": {
+    "enabled": true,
+    "can_id": "083",
+    "base_data_hex": "00 E0 80 00 00 02 00 00",
+    "channels": ["turn_l", "turn_r", "high_beam_l", "high_beam_r"]
   },
-  "frame_example": {
-    "can_id": "0x3B3",
-    "data_hex": "00 00 00 01 00 00 00 00",
-    "extended": false,
-    "comment": "Example only — replace with captured frames from your F-150"
+  "uds": {
+    "enabled": true,
+    "bcm_request_id": "726",
+    "bcm_response_id": "72E",
+    "channels": [
+      {
+        "channel": "headlight_l",
+        "did_hex": null,
+        "enabled": false,
+        "label": "LOW_BEAM_LT",
+        "notes": "Discover via Vehicle control → Probe BCM DIDs, or paste DID from FORScan active test capture"
+      },
+      {
+        "channel": "headlight_r",
+        "did_hex": null,
+        "enabled": false,
+        "label": "LOW_BEAM_RT",
+        "notes": ""
+      },
+      {
+        "channel": "fog_l",
+        "did_hex": null,
+        "enabled": false,
+        "label": "FOG_LAMP_LF",
+        "notes": "Front fog usually requires park lamps logically; BCM MODE may still force output"
+      },
+      {
+        "channel": "fog_r",
+        "did_hex": null,
+        "enabled": false,
+        "label": "FOG_LAMP_RF",
+        "notes": ""
+      },
+      {
+        "channel": "park_l",
+        "did_hex": null,
+        "enabled": false,
+        "label": "PARK_LAMP",
+        "notes": ""
+      },
+      {
+        "channel": "park_r",
+        "did_hex": null,
+        "enabled": false,
+        "label": "PARK_LAMP",
+        "notes": ""
+      },
+      {
+        "channel": "brake",
+        "did_hex": null,
+        "enabled": false,
+        "label": "STOP_LAMP",
+        "notes": ""
+      },
+      {
+        "channel": "reverse",
+        "did_hex": null,
+        "enabled": false,
+        "label": "REVERSE_LAMP",
+        "notes": ""
+      },
+      {
+        "channel": "cargo",
+        "did_hex": null,
+        "enabled": false,
+        "label": "CARGO_LAMP",
+        "notes": ""
+      }
+    ]
+  },
+  "channels": {
+    "headlight_l": { "method": "uds", "on": [], "off": [] },
+    "headlight_r": { "method": "uds", "on": [], "off": [] },
+    "high_beam_l": { "method": "stalk", "on": [], "off": [] },
+    "high_beam_r": { "method": "stalk", "on": [], "off": [] },
+    "turn_l": {
+      "method": "stalk",
+      "on": [
+        {
+          "can_id": "083",
+          "data_hex": "10 E0 80 00 00 02 00 00",
+          "extended": false,
+          "comment": "TX-verified turn_l on (also composed via stalk)"
+        }
+      ],
+      "off": [
+        {
+          "can_id": "083",
+          "data_hex": "00 E0 80 00 00 02 00 00",
+          "extended": false,
+          "comment": "TX-verified turn off"
+        }
+      ]
+    },
+    "turn_r": {
+      "method": "stalk",
+      "on": [
+        {
+          "can_id": "083",
+          "data_hex": "20 E0 80 00 00 02 00 00",
+          "extended": false,
+          "comment": "TX-verified turn_r on"
+        }
+      ],
+      "off": [
+        {
+          "can_id": "083",
+          "data_hex": "00 E0 80 00 00 02 00 00",
+          "extended": false,
+          "comment": "TX-verified turn off"
+        }
+      ]
+    },
+    "fog_l": { "method": "uds", "on": [], "off": [] },
+    "fog_r": { "method": "uds", "on": [], "off": [] },
+    "fog_rear": { "method": "auto", "on": [], "off": [] },
+    "brake": { "method": "uds", "on": [], "off": [] },
+    "reverse": { "method": "uds", "on": [], "off": [] },
+    "backup_camera": { "method": "auto", "on": [], "off": [] },
+    "drl_l": { "method": "auto", "on": [], "off": [] },
+    "drl_r": { "method": "auto", "on": [], "off": [] },
+    "park_l": { "method": "uds", "on": [], "off": [] },
+    "park_r": { "method": "uds", "on": [], "off": [] },
+    "side_marker_l": { "method": "auto", "on": [], "off": [] },
+    "side_marker_r": { "method": "auto", "on": [], "off": [] },
+    "cargo": { "method": "uds", "on": [], "off": [] },
+    "bed": { "method": "auto", "on": [], "off": [] }
   }
 }

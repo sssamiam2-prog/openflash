@@ -1,10 +1,10 @@
 /* OpenFlash mobile shell — cache app shell only (API stays network-first). */
-const CACHE = "openflash-shell-v1";
+const CACHE = "openflash-shell-v9";
 const SHELL = [
   "/m",
   "/static/css/app.css",
   "/static/css/mobile.css",
-  "/static/js/mobile.js",
+  "/static/js/mobile.js?v=9",
   "/static/manifest.webmanifest",
 ];
 

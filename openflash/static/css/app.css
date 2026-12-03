@@ -695,6 +695,9 @@ table.msgs tr:hover td { background: rgba(230, 161, 0, 0.08); }
 tr.msg-row { cursor: pointer; }
 tr.msg-row:hover { background: rgba(59, 130, 246, 0.12); }
 tr.msg-row.selected-msg { background: rgba(59, 130, 246, 0.28); }
+tr.msg-row.changed-msg { background: rgba(230, 161, 0, 0.22); }
+tr.msg-row.changed-msg td.can-id { color: #e6a100; font-weight: 700; }
+#diffHint { align-self: center; }
 .channels {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));

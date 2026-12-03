@@ -1,0 +1,40 @@
+{
+  "status": "unverified_candidates",
+  "warning": "NOT armed by default. Capture YOUR idle 0x614 frame first; replace base bytes. TX only after Mapping Lab phase 2 proves lamps move.",
+  "source": "opendbc STEERING_LEVERS 0x614 + 2023 RAV4 community captures",
+  "bus": "HS-CAN",
+  "frames": [
+    {
+      "channel": null,
+      "label": "idle_template",
+      "can_id": "614",
+      "data_hex": "REPLACE_WITH_CAPTURED_IDLE",
+      "notes": "Paste your Snapshot idle payload here before deriving ON frames"
+    },
+    {
+      "channel": "turn_l",
+      "label": "turn_l_candidate_byte3_0x10",
+      "can_id": "614",
+      "data_hex": null,
+      "mutate": {"byte_index": 3, "value": "10"},
+      "notes": "Reported RAV4: byte3 0x10 = left. Apply onto YOUR idle frame."
+    },
+    {
+      "channel": "turn_r",
+      "label": "turn_r_candidate_byte3_0x20",
+      "can_id": "614",
+      "data_hex": null,
+      "mutate": {"byte_index": 3, "value": "20"},
+      "notes": "Reported RAV4: byte3 0x20 = right."
+    },
+    {
+      "channel": "turn_l",
+      "label": "hazard_candidate_byte3_0x38",
+      "can_id": "614",
+      "data_hex": null,
+      "mutate": {"byte_index": 3, "value": "38"},
+      "notes": "Reported RAV4: byte3 0x38 = hazards."
+    }
+  ],
+  "also_watch": ["622", "750", "758"]
+}

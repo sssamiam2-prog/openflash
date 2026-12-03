@@ -6,7 +6,11 @@
     connected: false,
     monitoring: false,
     groupById: false,
+    paused: false,
     messages: [],
+    latestById: {},
+    baselineById: null,
+    changedIds: null,
     maxRows: 300,
     simRunning: false,
     vehicleId: "ford_f150_2019",
@@ -138,6 +142,97 @@
     });
   }
 
+  function renderCapability(profile) {
+    const banner = $("#capabilityBanner");
+    const list = $("#capabilityLimitations");
+    const armBtn = $("#btnVehicleArm");
+    const armPanel = $("#armPanel");
+    const cap = (profile && (profile.capability_banner || profile.capabilities)) || {};
+    const tx = !!cap.obd_lighting_tx;
+    if (banner) {
+      const title = cap.title || (tx ? "OBD lighting ready" : "OBD lighting not available");
+      const summary = cap.summary || "";
+      const bus = cap.preferred_bus ? ` Bus: <strong>${cap.preferred_bus}</strong>.` : "";
+      const supported = (cap.supported_channels || []).join(", ");
+      const partial = (cap.partial_channels || []).join(", ");
+      banner.innerHTML = `<strong>${title}.</strong> ${summary}${bus}`
+        + (supported ? `<br>Live channels: ${supported}` : "")
+        + (partial ? `<br>Needs setup: ${partial}` : "");
+      banner.hidden = false;
+      banner.style.borderColor = tx ? "" : "#b42318";
+    }
+    if (list) {
+      const items = [].concat(cap.limitations || [], cap.next_steps || []);
+      list.innerHTML = items.map((t) => `<li>${t}</li>`).join("");
+      list.hidden = !items.length;
+    }
+    if (armBtn) {
+      armBtn.disabled = !tx;
+      armBtn.title = tx ? "" : "Selected vehicle has no OBD lighting TX map";
+    }
+    if (armPanel) armPanel.style.opacity = tx ? "1" : "0.55";
+    state.obdLightingTx = tx;
+    state.capability = cap;
+    state.mappingPlaybook = cap.mapping_playbook || null;
+    if (cap.mapping_playbook) loadMappingLab(state.vehicleId);
+  }
+
+  function renderMappingLab(payload) {
+    const verdict = $("#mappingVerdict");
+    const phasesEl = $("#mappingPhases");
+    const candEl = $("#mappingCandidates");
+    const books = (payload && payload.playbooks) || [];
+    const book = books[0];
+    state.mappingBook = book || null;
+    state.mappingCandidates = (payload && payload.experimental_candidates) || null;
+    if (!book) {
+      if (verdict) {
+        verdict.textContent = "No self-mapping playbook for this vehicle. Use Snapshot → Show what changed for ad-hoc capture.";
+      }
+      if (phasesEl) phasesEl.textContent = "";
+      if (candEl) candEl.textContent = "";
+      return;
+    }
+    if (verdict) {
+      verdict.innerHTML = `<strong>${book.title}</strong><br>${book.verdict || ""}`;
+    }
+    if (phasesEl) {
+      const lines = [];
+      (book.phases || []).forEach((ph) => {
+        lines.push(`${ph.name}`);
+        lines.push(`  Goal: ${ph.goal || ""}`);
+        (ph.steps || []).forEach((s) => lines.push(`  • ${s}`));
+        if (ph.caution) lines.push(`  Caution: ${ph.caution}`);
+        lines.push("");
+      });
+      phasesEl.textContent = lines.join("\n");
+    }
+    if (candEl) {
+      const cand = state.mappingCandidates;
+      if (!cand) {
+        candEl.textContent = "";
+        return;
+      }
+      const frames = (cand.frames || []).map((f) => {
+        const mut = f.mutate ? ` mutate byte${f.mutate.byte_index}=${f.mutate.value}` : "";
+        return `${f.label}: id ${f.can_id}${mut}${f.data_hex ? ` data ${f.data_hex}` : ""}`;
+      }).join("\n");
+      candEl.innerHTML = `<strong>Experimental candidates (unverified):</strong><br><span style="white-space:pre-wrap">${cand.warning || ""}\n${frames}</span>`;
+    }
+  }
+
+  async function loadMappingLab(vehicleId) {
+    const id = vehicleId || state.vehicleId;
+    if (!id) return;
+    try {
+      const data = await api(`/mapping/for-vehicle/${encodeURIComponent(id)}`);
+      renderMappingLab(data);
+    } catch (err) {
+      const verdict = $("#mappingVerdict");
+      if (verdict) verdict.textContent = `Mapping lab unavailable: ${err.message || err}`;
+    }
+  }
+
   function applyVehicleProfile(profile) {
     const views = window.OpenFlashTruckViews;
     if (!views || !profile) return;
@@ -150,6 +245,7 @@
     if (!CHANNELS.includes(state.calChannel) && !String(state.calChannel).startsWith("extra:")) {
       state.calChannel = CHANNELS[0] || "headlight_l";
     }
+    renderCapability(profile);
     buildChannelPads();
     fillCalChannelSelect();
     fillMapChannelSelect();
@@ -318,9 +414,10 @@
     const sel = $("#vehicleSelect");
     if (!sel) return;
     const active = data.active_id;
-    sel.innerHTML = (data.vehicles || []).map((v) =>
-      `<option value="${v.id}" ${v.id === active ? "selected" : ""}>${v.name}</option>`
-    ).join("");
+    sel.innerHTML = (data.vehicles || []).map((v) => {
+      const tag = v.obd_lighting_tx ? "OBD ready" : (v.capability_status || "preview");
+      return `<option value="${v.id}" ${v.id === active ? "selected" : ""}>${v.name} · ${tag}</option>`;
+    }).join("");
     const profile = await api("/vehicles/active");
     applyVehicleProfile(profile);
   }
@@ -402,14 +499,47 @@
     return data;
   }
 
+  function setQrImage(imgEl, target, bust) {
+    if (!imgEl) return;
+    const q = `target=${encodeURIComponent(target || "scout")}&_=${bust || Date.now()}`;
+    imgEl.src = `/api/host/qr?${q}`;
+    imgEl.onerror = () => {
+      imgEl.alt = "QR unavailable — open the phone URL below";
+    };
+  }
+
   async function refreshHost() {
     const host = await api("/host");
+    const bust = Date.now();
     const urlBox = $("#phoneUrlList");
+    const pubInput = $("#publicBaseInput");
+    if (pubInput && document.activeElement !== pubInput) {
+      pubInput.value = host.public_base_url || "";
+    }
     if (urlBox) {
-      const urls = host.phone_urls || [];
-      urlBox.innerHTML = urls.length
-        ? urls.map((u) => `<div><a href="${u}" target="_blank" rel="noopener">${u}</a></div>`).join("")
-        : "<div>No LAN IP found — phone must use this PC’s Wi‑Fi address.</div>";
+      const publicScout = host.public_scout_url;
+      const scouts = host.scout_urls || [];
+      const phones = host.phone_urls || [];
+      let html = "";
+      if (publicScout) {
+        html += `<div><strong>Public Scout (any network):</strong> <a href="${publicScout}" target="_blank" rel="noopener">${publicScout}</a></div>`;
+      }
+      html += scouts.length
+        ? `<div style="margin-top:0.35rem"><strong>Scout links:</strong> ${scouts.map((u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`).join("<br>")}</div>`
+        : "<div>No LAN IP found — start OpenFlash with --host 0.0.0.0 on the same Wi‑Fi.</div>";
+      if (phones.length) {
+        html += `<div style="margin-top:0.35rem"><strong>Phone home:</strong> ${phones.map((u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`).join("<br>")}</div>`;
+      }
+      urlBox.innerHTML = html;
+    }
+    setQrImage($("#phoneQrImg"), "scout", bust);
+    setQrImage($("#scoutQrImg"), "scout", bust);
+    const scoutBox = $("#scoutPhoneUrl");
+    if (scoutBox) {
+      const preferred = host.public_scout_url || (host.scout_urls || [])[0];
+      scoutBox.innerHTML = preferred
+        ? `Scan the QR or open: <a href="${preferred}" target="_blank" rel="noopener">${preferred}</a>`
+        : "Phone Scout needs a LAN IP or a public tunnel URL.";
     }
     const steps = $("#readySteps");
     if (steps) {
@@ -472,17 +602,39 @@
     }));
   }
 
+  function trackLatest(batch) {
+    if (!batch || !batch.length) return;
+    for (const m of batch) {
+      if (m && m.can_id_hex) state.latestById[m.can_id_hex] = m;
+    }
+  }
+
   function renderMessages(batch) {
     if (batch && batch.length) {
-      state.messages.push(...batch);
-      if (state.messages.length > state.maxRows) {
-        state.messages = state.messages.slice(-state.maxRows);
+      trackLatest(batch);
+      if (!state.paused) {
+        state.messages.push(...batch);
+        if (state.messages.length > state.maxRows) {
+          state.messages = state.messages.slice(-state.maxRows);
+        }
       }
     }
+    if (state.paused && batch && batch.length) {
+      // Keep latestById fresh while paused, but don't thrash the table.
+      return;
+    }
     const body = $("#msgBody");
-    const rows = state.groupById
-      ? Object.values(state.messages.reduce((acc, m) => { acc[m.can_id_hex] = m; return acc; }, {}))
-      : state.messages;
+    let rows;
+    if (state.changedIds && state.changedIds.size) {
+      rows = [...state.changedIds]
+        .map((id) => state.latestById[id])
+        .filter(Boolean)
+        .sort((a, b) => String(a.can_id_hex).localeCompare(String(b.can_id_hex)));
+    } else if (state.groupById) {
+      rows = Object.values(state.latestById);
+    } else {
+      rows = state.messages;
+    }
 
     const selectedKey = state.selectedFrame
       ? `${state.selectedFrame.can_id_hex}|${state.selectedFrame.data_hex}`
@@ -491,15 +643,73 @@
       const t = (m.timestamp || "").toString().split("T")[1] || m.timestamp || "";
       const key = `${m.can_id_hex}|${m.data_hex}`;
       const sel = key === selectedKey ? " selected-msg" : "";
-      return `<tr class="msg-row${sel}" data-can-id="${m.can_id_hex}" data-data-hex="${m.data_hex}" data-extended="${m.extended ? "1" : "0"}">
+      const chg = state.changedIds && state.changedIds.has(m.can_id_hex) ? " changed-msg" : "";
+      const before = state.baselineById && state.baselineById[m.can_id_hex];
+      const note = before && before !== m.data_hex
+        ? `<div class="hint" style="margin:0">was ${before}</div>`
+        : (before == null && state.changedIds && state.changedIds.has(m.can_id_hex)
+          ? `<div class="hint" style="margin:0">new ID</div>`
+          : "");
+      return `<tr class="msg-row${sel}${chg}" data-can-id="${m.can_id_hex}" data-data-hex="${m.data_hex}" data-extended="${m.extended ? "1" : "0"}">
         <td>${t.replace("Z","").slice(0,12)}</td>
         <td class="can-id">${m.can_id_hex}</td>
         <td>${m.dlc}</td>
-        <td>${m.data_hex}</td>
+        <td>${m.data_hex}${note}</td>
         <td>${m.bus}</td>
         <td>${m.source}</td>
       </tr>`;
     }).join("");
+  }
+
+  function snapshotBaseline() {
+    const snap = {};
+    for (const [id, m] of Object.entries(state.latestById)) {
+      snap[id] = m.data_hex || "";
+    }
+    state.baselineById = snap;
+    state.changedIds = null;
+    $("#btnShowChanged").disabled = Object.keys(snap).length === 0;
+    const hint = $("#diffHint");
+    if (hint) {
+      hint.textContent = `Baseline saved (${Object.keys(snap).length} IDs). Flip the light ON, wait ~1s, then click “Show what changed”.`;
+    }
+    state.paused = true;
+    $("#btnPauseMsg").textContent = "Resume";
+    renderMessages([]);
+  }
+
+  function showChanged() {
+    if (!state.baselineById) return;
+    const changed = new Set();
+    for (const [id, m] of Object.entries(state.latestById)) {
+      const before = state.baselineById[id];
+      const now = m.data_hex || "";
+      if (before == null || before !== now) changed.add(id);
+    }
+    // IDs that disappeared entirely are less useful for lighting ON; skip
+    state.changedIds = changed;
+    state.groupById = true;
+    $("#btnGroup").textContent = "Ungroup";
+    state.paused = true;
+    $("#btnPauseMsg").textContent = "Resume";
+    const hint = $("#diffHint");
+    if (hint) {
+      hint.textContent = changed.size
+        ? `${changed.size} ID(s) changed — click a yellow row, then assign it under Vehicle control.`
+        : "No changes detected. Keep key in RUN, wait for traffic, snapshot again, then flip the light.";
+    }
+    renderMessages([]);
+  }
+
+  function clearDiff() {
+    state.baselineById = null;
+    state.changedIds = null;
+    $("#btnShowChanged").disabled = true;
+    const hint = $("#diffHint");
+    if (hint) {
+      hint.textContent = "Too fast to watch? Snapshot with the light off → flip the light on → Show what changed.";
+    }
+    renderMessages([]);
   }
 
   async function applyFilter() {
@@ -558,15 +768,18 @@
     const hudName = $("#patternHudName");
     const hudStep = $("#patternHudStep");
     if (hudName && hudStep) {
+      const live = !!preview.live_vehicle_linked;
       if (preview.playing && preview.pattern_name) {
         hudName.textContent = preview.pattern_name;
-        hudStep.textContent = `Step ${Number(preview.step_index || 0) + 1} · simulation only (not sent to truck)`;
+        hudStep.textContent = live
+          ? `Step ${Number(preview.step_index || 0) + 1} · LIVE TX to truck`
+          : `Step ${Number(preview.step_index || 0) + 1} · preview only`;
       } else {
         const active = Object.entries(preview.lights).filter(([, v]) => v > 0.15).map(([k]) => k);
-        hudName.textContent = active.length ? "Manual preview" : "Idle";
+        hudName.textContent = active.length ? (live ? "Manual LIVE" : "Manual preview") : "Idle";
         hudStep.textContent = active.length
           ? active.join(", ")
-          : `Tap a pattern to preview the flash on the ${state.vehicleName}`;
+          : `Tap a pattern or channel${live ? " — armed TX" : ""}`;
       }
     }
     $$(".ch-btn").forEach((btn) => {
@@ -690,29 +903,47 @@
   function renderVehicle(v) {
     if (!v) return;
     const armed = !!(v.arm && v.arm.armed);
+    const cap = v.capability || state.capability || {};
+    const txOk = !!cap.obd_lighting_tx;
     const pill = $("#vehicleArmPill");
     if (pill) {
       pill.textContent = armed ? "ARMED" : "disarmed";
       pill.style.background = armed ? "#b42318" : "";
       pill.style.color = armed ? "#fff" : "";
     }
+    const modePill = $("#lightingModePill");
+    if (modePill) {
+      modePill.textContent = armed ? "LIVE TX" : (txOk ? "preview" : "no OBD TX");
+      modePill.style.background = armed ? "#b42318" : "";
+      modePill.style.color = armed ? "#fff" : "";
+    }
+    const armBtn = $("#btnVehicleArm");
+    if (armBtn) {
+      armBtn.disabled = !txOk || armed;
+      armBtn.title = txOk ? "" : "Selected vehicle has no OBD lighting TX map";
+    }
     const banner = $("#lightingBanner");
     if (banner) {
-      banner.innerHTML = armed
-        ? "<strong>Vehicle lighting TX armed.</strong> Playing a pattern (or steering-wheel toggle) will send configured CAN frames. Disarm anytime."
-        : "Preview mode. Arm <strong>Vehicle control</strong> to push patterns to the truck (after you configure the lighting CAN map). Steering-wheel multi-press can start/stop the bound pattern.";
+      if (armed) {
+        banner.hidden = false;
+        banner.innerHTML = "<strong>LIVE TX armed.</strong> Supported channels/patterns send to the truck. Disarm anytime.";
+      } else {
+        banner.hidden = true;
+      }
     }
     const pills = $("#vehiclePills");
     if (pills) {
       const g = v.gesture || {};
       const cfg = g.config || {};
-      const learned = (cfg.learned && cfg.learned.can_id_hex) || "not learned";
+      const stalk = (v.map && v.map.stalk_channels) || [];
+      const uds = (v.map && v.map.uds_channels) || [];
       pills.innerHTML = [
         armed ? "TX on" : "TX off",
-        `map ${ (v.map && v.map.configured_channels || []).length } ch`,
-        `btn ${learned}`,
-        `presses ${cfg.presses_to_toggle || 3}`,
-        g.learning ? "LEARNING" : (g.last_event || ""),
+        txOk ? "map ready" : "preview only",
+        `bus ${cap.preferred_bus || (v.map && v.map.preferred_bus) || "—"}`,
+        stalk.length ? `stalk ${stalk.length}` : null,
+        uds.length ? `uds ${uds.length}` : null,
+        g.learning ? "LEARNING" : null,
       ].filter(Boolean).map((t) => `<span class="pill">${t}</span>`).join("");
     }
     const hint = $("#gestureHint");
@@ -721,8 +952,26 @@
     if (mapHint && v.map) {
       const n = (v.map.configured_channels || []).length;
       mapHint.textContent = n
-        ? `Configured channels: ${n} / ${v.map.total_channels} — ${v.map.configured_channels.join(", ")}`
-        : `Configured channels: 0 / ${v.map.total_channels} — select a monitor frame and assign below`;
+        ? `TX-ready: ${n} / ${v.map.total_channels} — ${(v.map.configured_channels || []).join(", ")}`
+        : `TX-ready: 0 / ${v.map.total_channels}`;
+    }
+    const udsHint = $("#udsHint");
+    if (udsHint && v.map) {
+      const uds = v.map.uds_channels || [];
+      udsHint.textContent = uds.length
+        ? `UDS enabled: ${uds.join(", ")}. Probe finds candidate DIDs; assign one per lamp and test on private property.`
+        : "No UDS lamp DIDs enabled yet. Arm TX → Probe BCM DIDs → assign a hit to headlight/fog/park.";
+    }
+    if (v.probe && Array.isArray(v.probe.hits)) {
+      const dl = $("#udsDidHits");
+      if (dl) {
+        dl.innerHTML = v.probe.hits.map((h) => `<option value="${h.did_hex}">`).join("");
+      }
+      const pr = $("#probeResultHint");
+      if (pr) {
+        pr.textContent = `Last probe: checked ${v.probe.checked || 0}, hits ${(v.probe.hits || []).length}`
+          + ((v.probe.hits || []).length ? ` — ${(v.probe.hits || []).slice(0, 12).map((h) => h.did_hex).join(", ")}` : "");
+      }
     }
     if (cfgFieldsReady && v.gesture && v.gesture.config) {
       $("#pressCount").value = v.gesture.config.presses_to_toggle;
@@ -853,6 +1102,35 @@
 
   // Bindings
   $("#btnRefreshPorts").onclick = () => refreshPorts().catch(alert);
+  const btnRefreshQr = $("#btnRefreshQr");
+  if (btnRefreshQr) {
+    btnRefreshQr.onclick = () => refreshHost().catch((err) => alert(err.message || String(err)));
+  }
+  const btnSavePublicUrl = $("#btnSavePublicUrl");
+  if (btnSavePublicUrl) {
+    btnSavePublicUrl.onclick = async () => {
+      try {
+        await api("/host/public-base", {
+          method: "POST",
+          body: JSON.stringify({ url: ($("#publicBaseInput")?.value || "").trim() }),
+        });
+        await refreshHost();
+      } catch (err) {
+        alert(err.message || String(err));
+      }
+    };
+  }
+  const btnClearPublicUrl = $("#btnClearPublicUrl");
+  if (btnClearPublicUrl) {
+    btnClearPublicUrl.onclick = async () => {
+      try {
+        await api("/host/public-base", { method: "POST", body: JSON.stringify({ url: "" }) });
+        await refreshHost();
+      } catch (err) {
+        alert(err.message || String(err));
+      }
+    };
+  }
   $("#btnConnect").onclick = () => connect().catch(alert);
   $("#btnDisconnect").onclick = () => disconnect().catch(alert);
   $("#btnMonitor").onclick = () => toggleMonitor().catch(alert);
@@ -860,12 +1138,190 @@
   $("#btnApplyFilter").onclick = () => applyFilter().catch(alert);
   $("#btnGroup").onclick = async () => {
     state.groupById = !state.groupById;
+    if (!state.groupById) state.changedIds = null;
     $("#btnGroup").textContent = state.groupById ? "Ungroup" : "Group by ID";
     await applyFilter();
     renderMessages([]);
   };
+  $("#btnPauseMsg").onclick = () => {
+    state.paused = !state.paused;
+    $("#btnPauseMsg").textContent = state.paused ? "Resume" : "Pause";
+    if (!state.paused) renderMessages([]);
+  };
+  $("#btnSnapBaseline").onclick = () => snapshotBaseline();
+  $("#btnShowChanged").onclick = () => showChanged();
+  $("#btnClearDiff").onclick = () => clearDiff();
+  const btnLoadPlaybook = $("#btnLoadPlaybook");
+  if (btnLoadPlaybook) {
+    btnLoadPlaybook.onclick = () => loadMappingLab(state.vehicleId).catch((err) => alert(err.message || String(err)));
+  }
+  const btnWatchIds = $("#btnWatchIds");
+  if (btnWatchIds) {
+    btnWatchIds.onclick = async () => {
+      const book = state.mappingBook;
+      const ids = [];
+      (book && book.phases || []).forEach((ph) => (ph.watch_ids || []).forEach((id) => ids.push(id)));
+      const cand = state.mappingCandidates;
+      (cand && cand.also_watch || []).forEach((id) => ids.push(id));
+      const uniq = [...new Set(ids.map(String))];
+      if (!uniq.length) {
+        alert("Load a playbook first (Toyota / Ford Police).");
+        return;
+      }
+      $("#idFilter").value = uniq.join(",");
+      await applyFilter();
+    };
+  }
+
+  function renderDiscovery(d) {
+    state.discovery = d || null;
+    const el = $("#discStatus");
+    const hitsEl = $("#discHits");
+    if (!el) return;
+    if (!d) {
+      el.textContent = "Discovery idle.";
+      if (hitsEl) hitsEl.textContent = "";
+      return;
+    }
+    const cur = d.current ? `0x${d.current.did_hex}` : "—";
+    const pulse = d.last_pulse ? ` last=${d.last_pulse.did_hex}` : "";
+    el.textContent = `${d.message || ""} | ${d.queue_index}/${d.queue_total} current=${cur}${pulse}`
+      + (d.awaiting_mark ? " — awaiting mark" : "");
+    if (hitsEl) {
+      const lines = (d.hits || []).map((h) => {
+        return `${h.did_hex}${h.channel ? " → " + h.channel : ""} ${h.notes || ""}`;
+      });
+      hitsEl.textContent = lines.length ? ("Hits:\n" + lines.join("\n")) : "No hits yet.";
+    }
+  }
+
+  function discBody(mode, source) {
+    const custom = ($("#discCustom").value || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    return {
+      acknowledge_risk: !!$("#discAckRisk").checked,
+      acknowledge_legal: !!$("#discAckLegal").checked,
+      mode,
+      source: source || $("#discSource").value || "candidates",
+      custom_dids: custom,
+      limit: Number($("#discLimit").value || 40),
+      hold_ms: Number($("#discHold").value || 450),
+    };
+  }
+
+  async function refreshDiscovery() {
+    renderDiscovery(await api("/discovery"));
+  }
+
+  if ($("#btnDiscSafe")) {
+    $("#btnDiscSafe").onclick = async () => {
+      try {
+        let d = await api("/discovery/start", {
+          method: "POST",
+          body: JSON.stringify(discBody("return_control", $("#discSource").value === "discovered" ? "discovered" : "candidates")),
+        });
+        renderDiscovery(d);
+        d = await api("/discovery/batch", { method: "POST", body: JSON.stringify({ max_steps: Number($("#discLimit").value || 40) }) });
+        renderDiscovery(d);
+      } catch (err) {
+        alert(err.message || String(err));
+      }
+    };
+  }
+  if ($("#btnDiscFlash")) {
+    $("#btnDiscFlash").onclick = async () => {
+      try {
+        const src = $("#discSource").value || "discovered";
+        renderDiscovery(await api("/discovery/start", {
+          method: "POST",
+          body: JSON.stringify(discBody("flash_test", src === "candidates" ? "discovered" : src)),
+        }));
+      } catch (err) {
+        alert(err.message || String(err));
+      }
+    };
+  }
+  if ($("#btnDiscPulse")) {
+    $("#btnDiscPulse").onclick = async () => {
+      try {
+        renderDiscovery(await api("/discovery/pulse", { method: "POST", body: "{}" }));
+      } catch (err) {
+        alert(err.message || String(err));
+      }
+    };
+  }
+  if ($("#btnDiscHit")) {
+    $("#btnDiscHit").onclick = async () => {
+      try {
+        renderDiscovery(await api("/discovery/mark", {
+          method: "POST",
+          body: JSON.stringify({ result: "hit", channel: $("#discChannel").value }),
+        }));
+      } catch (err) {
+        alert(err.message || String(err));
+      }
+    };
+  }
+  if ($("#btnDiscMiss")) {
+    $("#btnDiscMiss").onclick = async () => {
+      try {
+        renderDiscovery(await api("/discovery/mark", {
+          method: "POST",
+          body: JSON.stringify({ result: "miss" }),
+        }));
+      } catch (err) {
+        alert(err.message || String(err));
+      }
+    };
+  }
+  if ($("#btnDiscSkip")) {
+    $("#btnDiscSkip").onclick = async () => {
+      try {
+        renderDiscovery(await api("/discovery/mark", {
+          method: "POST",
+          body: JSON.stringify({ result: "skip" }),
+        }));
+      } catch (err) {
+        alert(err.message || String(err));
+      }
+    };
+  }
+  if ($("#btnDiscAssign")) {
+    $("#btnDiscAssign").onclick = async () => {
+      try {
+        const hits = (state.discovery && state.discovery.hits) || [];
+        const hit = [...hits].reverse().find((h) => h.channel && h.did_hex);
+        if (!hit) {
+          alert("No channel-tagged hit yet. Pulse → Mark HIT with a channel first.");
+          return;
+        }
+        const res = await api("/discovery/assign", {
+          method: "POST",
+          body: JSON.stringify({ did_hex: hit.did_hex, channel: hit.channel, enable: true }),
+        });
+        renderDiscovery(res.discovery || state.discovery);
+        alert(`Assigned DID ${hit.did_hex} → ${hit.channel}`);
+      } catch (err) {
+        alert(err.message || String(err));
+      }
+    };
+  }
+  if ($("#btnDiscStop")) {
+    $("#btnDiscStop").onclick = async () => {
+      try {
+        renderDiscovery(await api("/discovery/stop", { method: "POST", body: "{}" }));
+      } catch (err) {
+        alert(err.message || String(err));
+      }
+    };
+  }
+  refreshDiscovery().catch(() => {});
   $("#btnClearMsg").onclick = async () => {
     state.messages = [];
+    state.latestById = {};
+    clearDiff();
     await api("/monitor/clear", { method: "POST", body: "{}" });
     renderMessages([]);
   };
@@ -894,6 +1350,49 @@
     await api("/vehicle/disarm", { method: "POST", body: "{}" });
     await refreshVehicle();
   };
+  const btnProbe = $("#btnProbeBcm");
+  if (btnProbe) {
+    btnProbe.onclick = async () => {
+      try {
+        btnProbe.disabled = true;
+        btnProbe.textContent = "Probing…";
+        const limit = Number($("#probeLimit")?.value || 80);
+        const res = await api("/vehicle/bcm/probe-dids", {
+          method: "POST",
+          body: JSON.stringify({ limit }),
+        });
+        renderVehicle(res.status || (await api("/vehicle")));
+        const n = (res.probe && res.probe.hits && res.probe.hits.length) || 0;
+        alert(n ? `Probe done — ${n} DID hit(s). Pick one in the DID field and Assign.` : "Probe done — no IOControl hits. Try key RUN, HS-CAN, higher limit, or capture DIDs from FORScan.");
+      } catch (e) {
+        alert(e.message);
+      } finally {
+        btnProbe.disabled = false;
+        btnProbe.textContent = "Probe BCM DIDs";
+      }
+    };
+  }
+  const btnAssignUds = $("#btnAssignUds");
+  if (btnAssignUds) {
+    btnAssignUds.onclick = async () => {
+      try {
+        const channel = $("#udsChannel")?.value;
+        const did_hex = ($("#udsDid")?.value || "").trim();
+        if (!channel || !did_hex) {
+          alert("Pick a channel and DID hex");
+          return;
+        }
+        const res = await api("/vehicle/lighting-map/assign-uds", {
+          method: "POST",
+          body: JSON.stringify({ channel, did_hex, enable: true }),
+        });
+        renderVehicle(res.status || (await api("/vehicle")));
+        alert(`Enabled UDS ${did_hex} → ${channel}`);
+      } catch (e) {
+        alert(e.message);
+      }
+    };
+  }
   $("#btnLearnStart").onclick = async () => {
     const g = await api("/vehicle/gesture/learn/start", { method: "POST", body: "{}" });
     $("#gestureHint").textContent = g.last_event || "Learning…";
@@ -994,12 +1493,14 @@
           vehicleSelect.value = state.vehicleId;
           return;
         }
+        try { await api("/vehicle/disarm", { method: "POST", body: "{}" }); } catch (_) {}
         const profile = await api("/vehicles/active", {
           method: "POST",
           body: JSON.stringify({ id: vehicleSelect.value }),
         });
         state.calDirty = false;
         applyVehicleProfile(profile);
+        await refreshVehicle();
       } catch (err) {
         alert(err.message || String(err));
       }

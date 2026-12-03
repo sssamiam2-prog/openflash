@@ -1,0 +1,59 @@
+{
+  "id": "ford_police_upfitter",
+  "title": "Ford Police Interceptor (Utility / Sedan) — lighting reality + self-map",
+  "applies_to": ["ford_explorer_interceptor", "ford_taurus_police"],
+  "status": "obd_not_primary_path",
+  "verdict": "No public OBD map for police warn/wig-wag lighting was found — because Ford routes police lighting through dedicated upfitter connectors and modules, not the consumer OBD flasher path. Factory turn/high may still be mappable like retail Ford; police LEDs will not.",
+  "research_findings": [
+    "Ford Police Modifier Guides (2020–2024 Utility) explicitly forbid splicing or connecting equipment to CAN bus wiring — faults can shut the vehicle down.",
+    "Police Interceptor Utility exposes White/Gray 14-pin police connectors with Wig Wag Control (do NOT put 12V on pin 1) and Headlamp LED flash color swap pins — discrete I/O for upfitters.",
+    "Police warn LEDs / siren packages are driven via those connectors + Lighting/Siren modules — not a published OBD TX profile.",
+    "Z-Flash markets an OBD/BCM flasher for PIU factory lamps (highs/fogs/turns/reverse) but does NOT publish the CAN/UDS map; official OBD Ford compatibility tables still center on older retail years. OpenFlash will not copy proprietary firmware — we self-map.",
+    "No public open-source Ford Police OBD factory-light TX map was found. Modifier Guide path remains authoritative for red/blue warn / wig-wag packages."
+  ],
+  "hardware": [
+    "For factory turns/highs research: HS-CAN OBD adapter (same as retail Explorer/Taurus platform)",
+    "For police warn/wig-wag: access to OEM police 14-pin connectors + upfitter controller — outside OpenFlash CAN TX scope"
+  ],
+  "phases": [
+    {
+      "id": "separate_goals",
+      "name": "0. Separate two goals",
+      "goal": "Do not mix factory exterior lamps with police warn LEDs",
+      "steps": [
+        "Goal A — Factory turns/highs/hazards: possible CAN research similar to retail Ford (stalk / BCM).",
+        "Goal B — Police red/blue warn / headlamp wig-wag: use Ford police connectors or a siren/light controller. OpenFlash will not claim OBD TX for Goal B."
+      ]
+    },
+    {
+      "id": "factory_stalk",
+      "name": "1. Map factory stalk lights (optional)",
+      "goal": "If you need OEM turns/highs via OBD, map like the F-150 stalk method on THIS interceptor",
+      "steps": [
+        "Select the police vehicle profile (Arm stays blocked for warn lighting).",
+        "Monitor HS-CAN, Snapshot OFF → operate turn stalk / high beam → Show changed.",
+        "TX-verify candidates the same way as F-150 (private property).",
+        "If 0x083-class frames appear and TX works, promote those channels only — never assume F-150 payloads."
+      ],
+      "watch_ids": ["083", "3B3", "3C3"]
+    },
+    {
+      "id": "police_connector",
+      "name": "2. Police warn / wig-wag (correct path)",
+      "goal": "Control warn lighting the Ford-supported way",
+      "steps": [
+        "Locate White 14-pin and Gray 14-pin police connectors (Modifier Guide).",
+        "Use Wig Wag Control circuit per Ford diagram — do NOT apply 12V to the wrong pin.",
+        "Or install a lighting/siren controller (Whelen/SoundOff/etc.) on those outputs.",
+        "Document pin → function in config/vehicles/<id>/police_connector_notes.json for your build."
+      ]
+    }
+  ],
+  "openflash_scope": {
+    "will_support": ["Factory turn/high research via HS capture on this platform"],
+    "will_not_claim": [
+      "OBD TX of police red/blue warn LEDs",
+      "OBD TX of headlamp LED flash packages via Modifier Guide connectors"
+    ]
+  }
+}

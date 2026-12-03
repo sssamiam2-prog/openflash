@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>OpenFlash Light Scout — launcher</title>
+  <meta name="description" content="Open Light Scout against your laptop OpenFlash host (LAN or Cloudflare tunnel)." />
+  <style>
+    :root { color-scheme: light; font-family: "Segoe UI", system-ui, sans-serif; }
+    body {
+      margin: 0; min-height: 100dvh; display: grid; place-items: center;
+      background: linear-gradient(180deg, #eef2f6, #d9e1ea); color: #0f1c2e;
+      padding: 1.25rem;
+    }
+    .card {
+      width: min(420px, 100%); background: #f8fafc; border: 1px solid #c5d0dc;
+      border-radius: 16px; padding: 1.15rem 1.2rem 1.35rem;
+      box-shadow: 0 12px 32px rgba(15,28,46,.08);
+    }
+    h1 { margin: 0 0 .35rem; font-size: 1.55rem; letter-spacing: -0.03em; }
+    h1 span { color: #e6a100; }
+    p { color: #5a6b7d; font-size: .92rem; line-height: 1.4; margin: 0 0 .85rem; }
+    label { display: block; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #5a6b7d; margin-bottom: .3rem; }
+    input {
+      width: 100%; box-sizing: border-box; border: 1px solid #c5d0dc; border-radius: 12px;
+      padding: .75rem .8rem; font: inherit; margin-bottom: .75rem;
+    }
+    button {
+      width: 100%; border: 0; border-radius: 12px; padding: .8rem; font: inherit; font-weight: 700;
+      background: #e6a100; color: #3d2e00; cursor: pointer;
+    }
+    .hint { font-size: .78rem; color: #5a6b7d; margin-top: .75rem; }
+    code { background: #e8eef4; padding: .1rem .35rem; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Open<span>Flash</span> Scout</h1>
+    <p>
+      GitHub Pages only hosts this launcher. Your <strong>OBD stays on the laptop</strong>.
+      Paste the laptop tunnel URL (from <code>Start-PublicTunnel.ps1</code>) or a LAN address, then open Scout.
+    </p>
+    <label for="host">OpenFlash host URL</label>
+    <input id="host" placeholder="https://xxxx.trycloudflare.com or http://10.x.x.x:8080" />
+    <button type="button" id="go">Open Light Scout</button>
+    <p class="hint">
+      Repo: <a href="https://github.com/sssamiam2-prog/openflash">github.com/sssamiam2-prog/openflash</a>
+    </p>
+  </div>
+  <script>
+    const input = document.getElementById("host");
+    try { input.value = localStorage.getItem("openflash_api_base") || ""; } catch {}
+    document.getElementById("go").onclick = () => {
+      const raw = (input.value || "").trim().replace(/\/$/, "");
+      if (!raw) { alert("Paste your OpenFlash URL first."); return; }
+      try { localStorage.setItem("openflash_api_base", raw); } catch {}
+      // Prefer opening Scout on the host itself (same-origin API). Fallback: host with ?host= for Pages copies later.
+      location.href = raw + "/m#scout";
+    };
+  </script>
+</body>
+</html>

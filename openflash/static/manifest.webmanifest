@@ -1,8 +1,8 @@
 {
   "name": "OpenFlash",
   "short_name": "OpenFlash",
-  "description": "CAN research and lighting simulation — phone control for Vgate vLinker FD",
-  "start_url": "/m",
+  "description": "Walk-around Light Scout + CAN control — OBD stays on the laptop host",
+  "start_url": "/m#scout",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",

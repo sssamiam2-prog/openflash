@@ -6,7 +6,9 @@ from dataclasses import dataclass
 
 from openflash.services.connection import ConnectionService
 from openflash.services.horn import HornService
+from openflash.services.light_discovery import LightDiscoveryService
 from openflash.services.lighting import LightingService
+from openflash.services.mapping_lab import MappingLabService
 from openflash.services.monitor import MonitorService
 from openflash.services.profiles import ProfileService
 from openflash.services.recorder import RecorderService
@@ -26,6 +28,8 @@ class AppState:
     simulator: VehicleNetworkSimulator
     profiles: ProfileService
     vehicles: VehicleCatalogService
+    mapping: MappingLabService
+    discovery: LightDiscoveryService
 
 
 _state: AppState | None = None
@@ -43,7 +47,8 @@ def init_state() -> AppState:
     recorder = RecorderService()
     lighting = LightingService()
     horn = HornService()
-    vehicle = VehicleControlService(lighting=lighting)
+    vehicles = VehicleCatalogService()
+    vehicle = VehicleControlService(lighting=lighting, vehicles=vehicles)
     connection = ConnectionService(monitor=monitor, recorder=recorder)
 
     # Steering-wheel gesture detector rides the live monitor stream
@@ -81,6 +86,8 @@ def init_state() -> AppState:
         vehicle=vehicle,
         simulator=simulator,
         profiles=ProfileService(),
-        vehicles=VehicleCatalogService(),
+        vehicles=vehicles,
+        mapping=MappingLabService(),
+        discovery=LightDiscoveryService(vehicle),
     )
     return _state

@@ -17,6 +17,9 @@ data/recordings/*
 !data/recordings/.gitkeep
 data/exports/*
 !data/exports/.gitkeep
+data/*.json
+!data/.gitkeep
+data/*.txt
 .pytest_cache/
 .mypy_cache/
 .DS_Store

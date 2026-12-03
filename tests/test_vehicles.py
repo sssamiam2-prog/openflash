@@ -8,6 +8,7 @@ def test_vehicle_catalog_lists_ford_and_toyotas():
     assert "ford_f150_2019" in ids
     assert "toyota_camry_2023_2028" in ids
     assert "toyota_rav4_2023_2028" in ids
+    assert "mazda_cx5_2017_2025" in ids
     assert "ford_expedition_2023_2027" in ids
     assert "ford_explorer_interceptor" in ids
     assert "ford_taurus_police" in ids

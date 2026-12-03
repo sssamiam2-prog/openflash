@@ -34,13 +34,41 @@ class CanFrameSpec(BaseModel):
 class ChannelFrameMap(BaseModel):
     on: list[CanFrameSpec] = Field(default_factory=list)
     off: list[CanFrameSpec] = Field(default_factory=list)
+    # stalk | uds | raw — stalk/uds ignore on/off frames when configured globally
+    method: Literal["auto", "stalk", "uds", "raw"] = "auto"
+
+
+class StalkMapConfig(BaseModel):
+    enabled: bool = True
+    can_id: str = "083"
+    base_data_hex: str = "00 E0 80 00 00 02 00 00"
+    channels: list[str] = Field(
+        default_factory=lambda: ["turn_l", "turn_r", "high_beam_l", "high_beam_r"]
+    )
+
+
+class UdsChannelDid(BaseModel):
+    channel: str
+    did_hex: str | None = None  # e.g. "D0A8"
+    enabled: bool = False
+    label: str = ""
+    notes: str = ""
+
+
+class UdsMapConfig(BaseModel):
+    enabled: bool = True
+    bcm_request_id: str = "726"
+    bcm_response_id: str = "72E"
+    channels: list[UdsChannelDid] = Field(default_factory=list)
 
 
 class LightingCanMap(BaseModel):
     vehicle: str = "2019_ford_f150_lariat"
     notes: list[str] = Field(default_factory=list)
-    preferred_bus: Literal["HS-CAN", "MS-CAN"] = "MS-CAN"
+    preferred_bus: Literal["HS-CAN", "MS-CAN"] = "HS-CAN"
     tx_interval_ms: int = 40
+    stalk: StalkMapConfig = Field(default_factory=StalkMapConfig)
+    uds: UdsMapConfig = Field(default_factory=UdsMapConfig)
     channels: dict[str, ChannelFrameMap] = Field(default_factory=dict)
 
 
@@ -57,7 +85,7 @@ class GestureConfig(BaseModel):
     presses_to_toggle: int = Field(default=3, ge=1, le=10)
     window_ms: int = Field(default=2500, ge=300, le=10000)
     cooldown_ms: int = Field(default=1500, ge=0, le=10000)
-    bus: Literal["HS-CAN", "MS-CAN", "ANY"] = "MS-CAN"
+    bus: Literal["HS-CAN", "MS-CAN", "ANY"] = "ANY"
     learned: LearnedButton = Field(default_factory=LearnedButton)
     bound_pattern_id: str | None = None
     bound_pattern_name: str | None = None

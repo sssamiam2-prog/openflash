@@ -5,7 +5,7 @@
   "model": "Explorer Interceptor",
   "years": "2016-2025",
   "body": "police_suv",
-  "preferred_bus": "MS-CAN",
+  "preferred_bus": "HS-CAN",
   "images": {
     "front": "/static/img/vehicles/ford_explorer_interceptor/front.jpg",
     "side": "/static/img/vehicles/ford_explorer_interceptor/side.jpg",
@@ -365,6 +365,29 @@
         "s": 7,
         "c": "#f5f8ff"
       }
+    ]
+  },
+  "capabilities": {
+    "obd_lighting_tx": false,
+    "status": "research",
+    "summary": "No public open OBD map for Police Interceptor lighting. Warn/wig-wag = Ford 14-pin upfitter path; factory turns/highs can be self-mapped like retail Ford.",
+    "preferred_bus": "HS-CAN",
+    "supported_channels": [],
+    "mapping_playbook": "ford_police_upfitter",
+    "limitations": [
+      "Ford Modifier Guide forbids splicing/connecting equipment to CAN for upfits; CAN faults can shut the vehicle down.",
+      "Police red/blue warn LEDs and headlamp LED flash packages use White/Gray 14-pin connectors \u2014 not a published OBD TX map.",
+      "Commercial OBD flashers may claim PIU factory-lamp patterns but do not publish maps; OpenFlash will not copy proprietary firmware."
+    ],
+    "research_notes": [
+      "White 14-pin: Wig Wag Control (do not apply 12V to pin 1), Front LED Pattern, Side LED Synch, etc.",
+      "Headlamp LED flash color is pin-swapped on the police connector, not CAN-commanded in public docs.",
+      "Optional Goal A: self-map factory stalk turns/highs on HS the same way as F-150 \u2014 never assume F-150 0x083 payloads."
+    ],
+    "next_steps": [
+      "Open Mapping Lab \u2192 Ford Police playbook.",
+      "For warn lighting: use OEM police connectors / siren controller.",
+      "For factory OEM lamps: Snapshot/diff stalk on this vehicle, then TX-verify."
     ]
   }
 }

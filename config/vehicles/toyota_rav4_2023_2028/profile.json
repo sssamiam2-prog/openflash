@@ -341,5 +341,26 @@
         "c": "#f5f8ff"
       }
     ]
+  },
+  "capabilities": {
+    "obd_lighting_tx": false,
+    "status": "preview_only",
+    "summary": "No public RAV4 OBD TX lighting map found. Use the Toyota self-mapping playbook (0x614 / 0x622 + Main Body Active Test).",
+    "preferred_bus": "HS-CAN",
+    "supported_channels": [],
+    "mapping_playbook": "toyota_main_body",
+    "limitations": [
+      "opendbc documents blinker/light stalk READ signals only; TX to flash lamps is unverified.",
+      "No commercial OBD factory-light flasher coverage for RAV4.",
+      "Ford stalk maps must never be used on this vehicle."
+    ],
+    "research_notes": [
+      "opendbc STEERING_LEVERS 0x614 / LIGHT_STALK 0x622 apply to many Toyota platforms including RAV4.",
+      "2023 RAV4 community captures reported 0x614 L/R/hazard byte deltas \u2014 OpenFlash treats them as candidates until TX-proven on YOUR car.",
+      "Headlights: capture Techstream Main Body Active Test, then replay under research TX."
+    ],
+    "next_steps": [
+      "Open Mapping Lab \u2192 Toyota playbook and run the watch/TX-probe phases on private property."
+    ]
   }
 }

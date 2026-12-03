@@ -12,9 +12,15 @@ class ManualBody(BaseModel):
     intensity: float = Field(ge=0.0, le=1.0)
 
 
+def _with_live(preview: dict) -> dict:
+    arm = get_state().vehicle.status().get("arm") or {}
+    preview["live_vehicle_linked"] = bool(arm.get("armed") and arm.get("lighting_tx_enabled"))
+    return preview
+
+
 @router.get("/lighting/preview")
 def preview():
-    return get_state().lighting.preview().model_dump(mode="json")
+    return _with_live(get_state().lighting.preview().model_dump(mode="json"))
 
 
 @router.get("/lighting/patterns")
@@ -40,24 +46,26 @@ def delete(pattern_id: str):
 @router.post("/lighting/play/{pattern_id}")
 def play(pattern_id: str):
     try:
-        return get_state().lighting.play(pattern_id).model_dump(mode="json")
+        return _with_live(get_state().lighting.play(pattern_id).model_dump(mode="json"))
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="Pattern not found") from exc
 
 
 @router.post("/lighting/stop")
 def stop():
-    return get_state().lighting.stop().model_dump(mode="json")
+    return _with_live(get_state().lighting.stop().model_dump(mode="json"))
 
 
 @router.post("/lighting/manual")
 def manual(body: ManualBody):
     try:
-        return get_state().lighting.set_manual(body.channel, body.intensity).model_dump(mode="json")
+        return _with_live(
+            get_state().lighting.set_manual(body.channel, body.intensity).model_dump(mode="json")
+        )
     except KeyError as exc:
         raise HTTPException(status_code=400, detail="Unknown channel") from exc
 
 
 @router.post("/lighting/all-off")
 def all_off():
-    return get_state().lighting.all_off().model_dump(mode="json")
+    return _with_live(get_state().lighting.all_off().model_dump(mode="json"))
